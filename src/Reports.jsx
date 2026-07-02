@@ -1,4 +1,5 @@
 import { downloadShiftReportPdf } from "./utils/pdf";
+import { downloadShiftReportExcel } from "./utils/excel";
 
 const fmtDate = (d) => d.slice(8) + '/' + d.slice(5, 7)
 
@@ -72,6 +73,13 @@ function Reports({ shiftReport, onBack, onSave, saving, saved }) {
             style={styles.pdfButton}
           >
             הורד PDF
+          </button>
+
+          <button
+            onClick={() => downloadShiftReportExcel(shiftReport)}
+            style={styles.pdfButton}
+          >
+            הורד Excel
           </button>
 
           <button

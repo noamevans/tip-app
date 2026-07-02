@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getWorkerReport } from "./api";
 import { downloadWorkerReportPdf } from "./utils/pdf";
+import { downloadWorkerReportExcel } from "./utils/excel";
 
 const fmtDate = (d) => d.slice(8) + '/' + d.slice(5, 7)
 
@@ -117,12 +118,20 @@ function CreateDoc({ onBack, workers = [], workersLoading = false, profile }) {
                   </tfoot>
                 </table>
                 </div>
-                <button
-                  style={styles.button}
-                  onClick={() => downloadWorkerReportPdf(workerName, fromDate, untilDate, reportData)}
-                >
-                  הורד PDF
-                </button>
+                <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+                  <button
+                    style={styles.exportButton}
+                    onClick={() => downloadWorkerReportPdf(workerName, fromDate, untilDate, reportData)}
+                  >
+                    הורד PDF
+                  </button>
+                  <button
+                    style={styles.exportButton}
+                    onClick={() => downloadWorkerReportExcel(workerName, fromDate, untilDate, reportData)}
+                  >
+                    הורד Excel
+                  </button>
+                </div>
               </>
             )}
           </div>
@@ -203,6 +212,17 @@ const styles = {
   button: {
     width: "100%",
     marginTop: "20px",
+    padding: "14px",
+    borderRadius: "10px",
+    border: "none",
+    backgroundColor: "#111827",
+    color: "white",
+    fontSize: "16px",
+    cursor: "pointer",
+  },
+
+  exportButton: {
+    flex: 1,
     padding: "14px",
     borderRadius: "10px",
     border: "none",
