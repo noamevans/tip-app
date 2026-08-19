@@ -98,7 +98,7 @@ function App() {
             worker_id: w.worker_id,
             name: w.full_name,
             total_hours: w.hours_worked,
-            strict_pay: workers.find((wr) => wr.id === w.worker_id)?.strict_pay ?? null,
+            strict_pay: w.strict_pay ?? null,   // rate in force on this shift's date
           })));
         })
         .catch(() => {});

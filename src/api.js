@@ -42,21 +42,21 @@ export async function getWorkerReport(workerId, from, to) {
   return res.json()
 }
 
-export async function createWorker(fullName, strictPay = null) {
+export async function createWorker(fullName, strictPay = null, effectiveFrom = null) {
   const res = await fetch(`${BASE}/workers`, {
     method: 'POST',
     headers: await h(),
-    body: JSON.stringify({ full_name: fullName, strict_pay: strictPay }),
+    body: JSON.stringify({ full_name: fullName, strict_pay: strictPay, effective_from: effectiveFrom }),
   })
   if (!res.ok) throw new Error('שגיאה בהוספת עובד')
   return res.json()
 }
 
-export async function updateWorker(id, fullName, strictPay = null) {
+export async function updateWorker(id, fullName, strictPay = null, effectiveFrom = null) {
   const res = await fetch(`${BASE}/workers/${id}`, {
     method: 'PUT',
     headers: await h(),
-    body: JSON.stringify({ full_name: fullName, strict_pay: strictPay }),
+    body: JSON.stringify({ full_name: fullName, strict_pay: strictPay, effective_from: effectiveFrom }),
   })
   if (!res.ok) throw new Error('שגיאה בעדכון עובד')
   return res.json()

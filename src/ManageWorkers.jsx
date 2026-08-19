@@ -35,6 +35,7 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
   const [editId, setEditId] = useState(null);
   const [editName, setEditName] = useState("");
   const [editRate, setEditRate] = useState("");
+  const [rateDate, setRateDate] = useState(null);
 
   const handleAdd = async () => {
     if (!newName.trim()) return;
@@ -59,20 +60,36 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
     setEditRate(w.strict_pay != null ? String(w.strict_pay) : "");
   };
 
-  const handleSaveEdit = async () => {
+  const saveEdit = async (effectiveFrom) => {
     setSaving(true);
     try {
-      const updated = await updateWorker(editId, editName.trim(), editRate !== "" ? Number(editRate) : null);
+      const updated = await updateWorker(
+        editId,
+        editName.trim(),
+        editRate !== "" ? Number(editRate) : null,
+        effectiveFrom
+      );
       setWorkers((prev) =>
         prev.map((w) => (w.id === editId ? updated : w))
           .sort((a, b) => a.full_name.localeCompare(b.full_name))
       );
       setEditId(null);
+      setRateDate(null);
     } catch (err) {
       alert(err.message);
     } finally {
       setSaving(false);
     }
+  };
+
+  // Changing or clearing the rate needs a start date, so past shifts keep the
+  // rate they were reported with. A name-only edit saves straight away.
+  const handleSaveEdit = () => {
+    const newRate = editRate !== "" ? Number(editRate) : null;
+    const w = workers.find((x) => x.id === editId);
+    const oldRate = w?.strict_pay != null ? Number(w.strict_pay) : null;
+    if (newRate === oldRate) return saveEdit(null);
+    setRateDate(new Date().toISOString().slice(0, 10));
   };
 
   const handleDelete = async (id) => {
@@ -208,6 +225,41 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
         </div>
 
       </div>
+
+      {/* START DATE FOR A CHANGED RATE */}
+      {rateDate !== null && (
+        <div style={styles.overlay}>
+          <div style={styles.modal}>
+            <h2 style={styles.modalTitle}>מאיזה תאריך התעריף החדש?</h2>
+            <p style={styles.modalNote}>
+              משמרות לפני התאריך הזה יישארו עם התעריף הקודם.
+            </p>
+            <input
+              type="date"
+              value={rateDate}
+              onChange={(e) => setRateDate(e.target.value)}
+              style={styles.input}
+              disabled={saving}
+            />
+            <div style={styles.modalActions}>
+              <button
+                onClick={() => saveEdit(rateDate)}
+                style={styles.saveButton}
+                disabled={saving || !rateDate}
+              >
+                {saving ? "…" : "שמור"}
+              </button>
+              <button
+                onClick={() => setRateDate(null)}
+                style={styles.cancelButton}
+                disabled={saving}
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -354,6 +406,28 @@ const styles = {
     cursor: "pointer",
     fontSize: "13px",
   },
+  overlay: {
+    position: "fixed",
+    inset: 0,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: "20px",
+  },
+  modal: {
+    width: "100%",
+    maxWidth: "320px",
+    backgroundColor: "white",
+    padding: "20px",
+    borderRadius: "16px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+  },
+  modalTitle: { fontSize: "17px", fontWeight: "700", margin: 0 },
+  modalNote: { fontSize: "13px", color: "#6b7280", margin: 0, lineHeight: 1.5 },
+  modalActions: { display: "flex", gap: "8px" },
   addSection: { display: "flex", flexDirection: "column", gap: "10px" },
   addRow: { display: "flex", gap: "8px" },
   input: {
