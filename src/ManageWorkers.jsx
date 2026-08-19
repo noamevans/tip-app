@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createWorker, updateWorker, deleteWorker, getPendingUsers, approveUser } from "./api";
+import { createWorker, updateWorker, deleteWorker, getPendingUsers, approveUser, addInternship } from "./api";
 
 function ManageWorkers({ onBack, workers, setWorkers, profile }) {
   const isManager = profile?.role === 'manager'
@@ -90,6 +90,29 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
     const oldRate = w?.strict_pay != null ? Number(w.strict_pay) : null;
     if (newRate === oldRate) return saveEdit(null);
     setRateDate(new Date().toISOString().slice(0, 10));
+  };
+
+  // ── Internship shifts (התלמדות) ────────────────────────────
+  const [internWorker, setInternWorker] = useState(null);
+  const [internDate, setInternDate] = useState("");
+  const [internHours, setInternHours] = useState("");
+
+  const openIntern = (w) => {
+    setInternWorker(w);
+    setInternDate(new Date().toISOString().slice(0, 10));
+    setInternHours("");
+  };
+
+  const saveIntern = async () => {
+    setSaving(true);
+    try {
+      await addInternship(internWorker.id, internDate, Number(internHours));
+      setInternWorker(null);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (id) => {
@@ -187,6 +210,9 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
                   </span>
                 </div>
                 <div style={styles.actions}>
+                  <button onClick={() => openIntern(w)} style={styles.editButton} disabled={saving} title="הוסף התלמדות">
+                    +
+                  </button>
                   <button onClick={() => openEdit(w)} style={styles.editButton} disabled={saving}>
                     עריכה
                   </button>
@@ -251,6 +277,49 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
               </button>
               <button
                 onClick={() => setRateDate(null)}
+                style={styles.cancelButton}
+                disabled={saving}
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADD AN INTERNSHIP SHIFT */}
+      {internWorker && (
+        <div style={styles.overlay}>
+          <div style={styles.modal}>
+            <h2 style={styles.modalTitle}>התלמדות — {internWorker.full_name}</h2>
+            <p style={styles.modalNote}>
+              שעות בלבד, ללא תשלום. יופיע בדוח כשורה עם התאריך והשעות.
+            </p>
+            <input
+              type="date"
+              value={internDate}
+              onChange={(e) => setInternDate(e.target.value)}
+              style={styles.input}
+              disabled={saving}
+            />
+            <input
+              type="number"
+              value={internHours}
+              onChange={(e) => setInternHours(e.target.value)}
+              placeholder="שעות"
+              style={styles.input}
+              disabled={saving}
+            />
+            <div style={styles.modalActions}>
+              <button
+                onClick={saveIntern}
+                style={styles.saveButton}
+                disabled={saving || !internDate || !(Number(internHours) > 0)}
+              >
+                {saving ? "…" : "שמור"}
+              </button>
+              <button
+                onClick={() => setInternWorker(null)}
                 style={styles.cancelButton}
                 disabled={saving}
               >

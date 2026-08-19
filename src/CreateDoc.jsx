@@ -104,8 +104,14 @@ function CreateDoc({ onBack, workers = [], workersLoading = false, profile }) {
                       <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#ffffff" : "#f3f4f6" }}>
                         <td style={styles.td}>{fmtDate(row.shift_date)}</td>
                         <td style={styles.td}>{row.hours.toFixed(2)}</td>
-                        <td style={styles.td}>{row.rate.toFixed(2)}</td>
-                        <td style={styles.td}>{row.total_paid.toFixed(2)}</td>
+                        {row.kind === 'internship' ? (
+                          <td style={styles.td} colSpan={2}>התלמדות</td>
+                        ) : (
+                          <>
+                            <td style={styles.td}>{row.rate.toFixed(2)}</td>
+                            <td style={styles.td}>{row.total_paid.toFixed(2)}</td>
+                          </>
+                        )}
                       </tr>
                     ))}
                   </tbody>

@@ -51,8 +51,10 @@ export async function downloadWorkerReportPdf(workerName, from, to, reportData) 
     <tr style="background:${i % 2 === 0 ? '#fff' : '#f3f4f6'}">
       <td style="${TD}">${fmtDate(r.shift_date)}</td>
       <td style="${TD}">${r.hours.toFixed(2)}</td>
-      <td style="${TD}">${r.rate.toFixed(2)}</td>
-      <td style="${TD}">${r.total_paid.toFixed(2)}</td>
+      ${r.kind === 'internship'
+        ? `<td style="${TD}" colspan="2">התלמדות</td>`
+        : `<td style="${TD}">${r.rate.toFixed(2)}</td>
+      <td style="${TD}">${r.total_paid.toFixed(2)}</td>`}
     </tr>`).join('')
 
   const el = mount(`

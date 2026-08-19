@@ -59,7 +59,13 @@ export async function downloadWorkerReportExcel(workerName, from, to, reportData
   styleHeader(ws.addRow(['תאריך', 'שעות', 'תעריף (₪/שעה)', 'סה"כ שולם (₪)']))
 
   reportData.rows.forEach((r, i) => {
-    styleStripe(ws.addRow([fmtDate(r.shift_date), r.hours, r.rate, r.total_paid]), i)
+    const isIntern = r.kind === 'internship'
+    styleStripe(ws.addRow([
+      fmtDate(r.shift_date),
+      r.hours,
+      isIntern ? 'התלמדות' : r.rate,
+      isIntern ? '' : r.total_paid,
+    ]), i)
   })
 
   styleHeader(ws.addRow(['סה"כ', '', '', reportData.total_paid]))

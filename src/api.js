@@ -62,6 +62,19 @@ export async function updateWorker(id, fullName, strictPay = null, effectiveFrom
   return res.json()
 }
 
+export async function addInternship(workerId, shiftDate, hours) {
+  const res = await fetch(`${BASE}/workers/${workerId}/internships`, {
+    method: 'POST',
+    headers: await h(),
+    body: JSON.stringify({ shift_date: shiftDate, hours_worked: hours }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error ?? 'שגיאה בהוספת התלמדות')
+  }
+  return res.json()
+}
+
 export async function deleteWorker(id) {
   const res = await fetch(`${BASE}/workers/${id}`, { method: 'DELETE', headers: await h() })
   if (!res.ok) throw new Error('שגיאה במחיקת עובד')
