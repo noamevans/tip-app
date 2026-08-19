@@ -5,13 +5,53 @@ import { downloadWorkerReportExcel } from "./utils/excel";
 
 const fmtDate = (d) => d.slice(8) + '/' + d.slice(5, 7)
 
+function ReportTable({ report }) {
+  return (
+    <div style={{ overflowX: "auto" }}>
+      <table style={styles.table}>
+        <thead>
+          <tr>
+            <th style={styles.th}>תאריך</th>
+            <th style={styles.th}>שעות</th>
+            <th style={styles.th}>תעריף</th>
+            <th style={styles.th}>סה"כ שולם</th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.rows.map((row, i) => (
+            <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#ffffff" : "#f3f4f6" }}>
+              <td style={styles.td}>{fmtDate(row.shift_date)}</td>
+              <td style={styles.td}>{row.hours.toFixed(2)}</td>
+              {row.kind === 'internship' ? (
+                <td style={styles.td} colSpan={2}>התלמדות</td>
+              ) : (
+                <>
+                  <td style={styles.td}>{row.rate.toFixed(2)}</td>
+                  <td style={styles.td}>{row.total_paid.toFixed(2)}</td>
+                </>
+              )}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr style={{ backgroundColor: "#111827", color: "white" }}>
+            <td style={styles.tfoot} colSpan={2}>סה"כ</td>
+            <td style={styles.tfoot}></td>
+            <td style={styles.tfoot}>{report.total_paid.toFixed(2)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}
+
 function CreateDoc({ onBack, workers = [], workersLoading = false, profile }) {
   const isWorker = profile?.role === 'worker'
   const [worker, setWorker] = useState(isWorker ? (profile?.worker_id ?? '') : '')
   const [fromDate, setFromDate] = useState("");
   const [untilDate, setUntilDate] = useState("");
   const [loading, setLoading] = useState(false);
-  const [reportData, setReportData] = useState(null);
+  const [reports, setReports] = useState(null);
 
   const handleGenerate = async () => {
     if (!worker || !fromDate || !untilDate) {
@@ -23,10 +63,13 @@ function CreateDoc({ onBack, workers = [], workersLoading = false, profile }) {
       return;
     }
     setLoading(true);
-    setReportData(null);
+    setReports(null);
     try {
-      const data = await getWorkerReport(worker, fromDate, untilDate);
-      setReportData(data);
+      // ponytail: one request per worker instead of a bulk endpoint. Fine at
+      // tens of workers; add worker_id=all to GET /shifts/report if it drags.
+      const ids = worker === 'all' ? workers.map((w) => w.id) : [worker];
+      const data = await Promise.all(ids.map((id) => getWorkerReport(id, fromDate, untilDate)));
+      setReports(data.filter((r) => r.rows.length > 0));
     } catch (err) {
       alert(err.message);
     } finally {
@@ -34,7 +77,6 @@ function CreateDoc({ onBack, workers = [], workersLoading = false, profile }) {
     }
   };
 
-  const hasRows = reportData && reportData.rows.length > 0;
   const workerName = workers.find((w) => w.id === worker)?.full_name ?? '';
 
   return (
@@ -57,6 +99,7 @@ function CreateDoc({ onBack, workers = [], workersLoading = false, profile }) {
             disabled={workersLoading}
           >
             <option value="">{workersLoading ? "טוען…" : "בחר עובד"}</option>
+            <option value="all">כולם</option>
             {workers.map((w) => (
               <option key={w.id} value={w.id}>{w.full_name}</option>
             ))}
@@ -83,57 +126,28 @@ function CreateDoc({ onBack, workers = [], workersLoading = false, profile }) {
           {loading ? "יוצר…" : "צור דוח"}
         </button>
 
-        {reportData && (
+        {reports && (
           <div style={styles.results}>
-            {reportData.rows.length === 0 ? (
-              <p style={styles.empty}>לא נמצאו משמרות עבור עובד זה בטווח התאריכים שנבחר.</p>
+            {reports.length === 0 ? (
+              <p style={styles.empty}>לא נמצאו משמרות בטווח התאריכים שנבחר.</p>
             ) : (
               <>
-                <div style={{ overflowX: "auto" }}>
-                <table style={styles.table}>
-                  <thead>
-                    <tr>
-                      <th style={styles.th}>תאריך</th>
-                      <th style={styles.th}>שעות</th>
-                      <th style={styles.th}>תעריף</th>
-                      <th style={styles.th}>סה"כ שולם</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reportData.rows.map((row, i) => (
-                      <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#ffffff" : "#f3f4f6" }}>
-                        <td style={styles.td}>{fmtDate(row.shift_date)}</td>
-                        <td style={styles.td}>{row.hours.toFixed(2)}</td>
-                        {row.kind === 'internship' ? (
-                          <td style={styles.td} colSpan={2}>התלמדות</td>
-                        ) : (
-                          <>
-                            <td style={styles.td}>{row.rate.toFixed(2)}</td>
-                            <td style={styles.td}>{row.total_paid.toFixed(2)}</td>
-                          </>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr style={{ backgroundColor: "#111827", color: "white" }}>
-                      <td style={styles.tfoot} colSpan={2}>סה"כ</td>
-                      <td style={styles.tfoot}></td>
-                      <td style={styles.tfoot}>{reportData.total_paid.toFixed(2)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-                </div>
+                {reports.map((r) => (
+                  <div key={r.worker_id} style={styles.section}>
+                    <h2 style={styles.sectionTitle}>{r.full_name}</h2>
+                    <ReportTable report={r} />
+                  </div>
+                ))}
                 <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
                   <button
                     style={styles.exportButton}
-                    onClick={() => downloadWorkerReportPdf(workerName, fromDate, untilDate, reportData)}
+                    onClick={() => downloadWorkerReportPdf(reports, fromDate, untilDate)}
                   >
                     הורד PDF
                   </button>
                   <button
                     style={styles.exportButton}
-                    onClick={() => downloadWorkerReportExcel(workerName, fromDate, untilDate, reportData)}
+                    onClick={() => downloadWorkerReportExcel(reports, fromDate, untilDate)}
                   >
                     הורד Excel
                   </button>
@@ -240,6 +254,16 @@ const styles = {
 
   results: {
     marginTop: "28px",
+  },
+
+  section: {
+    marginBottom: "28px",
+  },
+
+  sectionTitle: {
+    fontSize: "17px",
+    fontWeight: "700",
+    margin: "0 0 10px",
   },
 
   empty: {

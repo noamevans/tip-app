@@ -42,15 +42,10 @@ function safeName(str) {
   return str.replace(/[<>:"/\\|?*\s]+/g, '_')
 }
 
-export async function downloadWorkerReportExcel(workerName, from, to, reportData) {
-  const { default: ExcelJS } = await import('exceljs')
-  const wb = new ExcelJS.Workbook()
-  const ws = wb.addWorksheet('דוח טיפים')
-  ws.views = [{ rightToLeft: true, state: 'frozen', ySplit: 5 }]
-
-  ws.addRow([`דוח טיפים — ${workerName}`])
-  ws.mergeCells('A1:D1')
-  ws.getCell('A1').font = { bold: true, size: 14 }
+export function writeWorkerSection(ws, report, from, to) {
+  const title = ws.addRow([`דוח טיפים — ${report.full_name}`])
+  ws.mergeCells(title.number, 1, title.number, 4)
+  title.getCell(1).font = { bold: true, size: 14 }
 
   ws.addRow(['תאריך התחלה', from ?? 'כל הזמנים'])
   ws.addRow(['תאריך סיום', to ?? 'כל הזמנים'])
@@ -58,7 +53,7 @@ export async function downloadWorkerReportExcel(workerName, from, to, reportData
 
   styleHeader(ws.addRow(['תאריך', 'שעות', 'תעריף (₪/שעה)', 'סה"כ שולם (₪)']))
 
-  reportData.rows.forEach((r, i) => {
+  report.rows.forEach((r, i) => {
     const isIntern = r.kind === 'internship'
     styleStripe(ws.addRow([
       fmtDate(r.shift_date),
@@ -68,7 +63,23 @@ export async function downloadWorkerReportExcel(workerName, from, to, reportData
     ]), i)
   })
 
-  styleHeader(ws.addRow(['סה"כ', '', '', reportData.total_paid]))
+  styleHeader(ws.addRow(['סה"כ', '', '', report.total_paid]))
+}
+
+// One report or many, stacked one section under the other on a single sheet.
+export async function downloadWorkerReportExcel(reports, from, to) {
+  const { default: ExcelJS } = await import('exceljs')
+  const wb = new ExcelJS.Workbook()
+  const ws = wb.addWorksheet('דוח טיפים')
+  // A frozen header only makes sense when there is exactly one header.
+  ws.views = reports.length === 1
+    ? [{ rightToLeft: true, state: 'frozen', ySplit: 5 }]
+    : [{ rightToLeft: true }]
+
+  reports.forEach((r, i) => {
+    if (i > 0) ws.addRow([])
+    writeWorkerSection(ws, r, from, to)
+  })
 
   ws.columns = [
     { width: 12 },
@@ -77,9 +88,10 @@ export async function downloadWorkerReportExcel(workerName, from, to, reportData
     { width: 18, style: { numFmt: '#,##0.00 ₪' } },
   ]
 
+  const name = reports.length === 1 ? safeName(reports[0].full_name) : 'all'
   triggerDownload(
     await wb.xlsx.writeBuffer(),
-    `report-${safeName(workerName)}-${from ?? 'all'}.xlsx`,
+    `report-${name}-${from ?? 'all'}.xlsx`,
   )
 }
 

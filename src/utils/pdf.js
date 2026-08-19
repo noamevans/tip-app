@@ -18,36 +18,46 @@ function mount(html) {
   return el
 }
 
-async function toPdf(el, filename) {
+// Each element is rasterized on its own so a section always starts on a fresh
+// page -- the slicing below is a blind pixel cut and would otherwise chop a
+// table mid-row. It also keeps any single canvas well under the browser's
+// height limit.
+async function toPdf(els, filename) {
   const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
     import('jspdf'),
     import('html2canvas'),
   ])
   await document.fonts.ready
-  const canvas = await html2canvas(el, { scale: 2, logging: false })
-  document.body.removeChild(el)
 
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
   const pageW = pdf.internal.pageSize.getWidth()
   const pageH = pdf.internal.pageSize.getHeight()
-  const imgW = pageW
-  const imgH = (canvas.height * imgW) / canvas.width
-  const img = canvas.toDataURL('image/png')
 
-  let yOffset = 0
-  let remaining = imgH
-  while (remaining > 0) {
-    pdf.addImage(img, 'PNG', 0, -yOffset, imgW, imgH)
-    remaining -= pageH
-    yOffset += pageH
-    if (remaining > 0) pdf.addPage()
+  for (const [i, el] of els.entries()) {
+    const canvas = await html2canvas(el, { scale: 2, logging: false })
+    document.body.removeChild(el)
+
+    const imgW = pageW
+    const imgH = (canvas.height * imgW) / canvas.width
+    const img = canvas.toDataURL('image/png')
+
+    if (i > 0) pdf.addPage()
+
+    let yOffset = 0
+    let remaining = imgH
+    while (remaining > 0) {
+      pdf.addImage(img, 'PNG', 0, -yOffset, imgW, imgH)
+      remaining -= pageH
+      yOffset += pageH
+      if (remaining > 0) pdf.addPage()
+    }
   }
 
   pdf.save(filename)
 }
 
-export async function downloadWorkerReportPdf(workerName, from, to, reportData) {
-  const rows = reportData.rows.map((r, i) => `
+function workerSectionHtml(report, from, to) {
+  const rows = report.rows.map((r, i) => `
     <tr style="background:${i % 2 === 0 ? '#fff' : '#f3f4f6'}">
       <td style="${TD}">${fmtDate(r.shift_date)}</td>
       <td style="${TD}">${r.hours.toFixed(2)}</td>
@@ -57,8 +67,8 @@ export async function downloadWorkerReportPdf(workerName, from, to, reportData) 
       <td style="${TD}">${r.total_paid.toFixed(2)}</td>`}
     </tr>`).join('')
 
-  const el = mount(`
-    <h2 style="font-size:20px;margin:0 0 6px;font-weight:700;">דוח טיפים — ${workerName}</h2>
+  return `
+    <h2 style="font-size:20px;margin:0 0 6px;font-weight:700;">דוח טיפים — ${report.full_name}</h2>
     <p style="color:#6b7280;margin:0 0 20px;font-size:13px;">תקופה: ${from ?? 'כל הזמנים'} – ${to ?? 'כל הזמנים'}</p>
     <table style="${TABLE}">
       <thead><tr style="${HEAD}">
@@ -68,11 +78,18 @@ export async function downloadWorkerReportPdf(workerName, from, to, reportData) 
       <tbody>${rows}</tbody>
       <tfoot><tr style="${FOOT}">
         <td colspan="3" style="${TH}">סה"כ</td>
-        <td style="${TH}">${reportData.total_paid.toFixed(2)}</td>
+        <td style="${TH}">${report.total_paid.toFixed(2)}</td>
       </tr></tfoot>
-    </table>`)
+    </table>`
+}
 
-  await toPdf(el, `report-${workerName.replace(/\s+/g, '_')}-${from ?? 'all'}.pdf`)
+// One report or many, stacked one section per page.
+export async function downloadWorkerReportPdf(reports, from, to) {
+  const name = reports.length === 1
+    ? reports[0].full_name.replace(/\s+/g, '_')
+    : 'all'
+  const els = reports.map(r => mount(workerSectionHtml(r, from, to)))
+  await toPdf(els, `report-${name}-${from ?? 'all'}.pdf`)
 }
 
 export async function downloadShiftReportPdf(shiftReport) {
@@ -97,5 +114,5 @@ export async function downloadShiftReportPdf(shiftReport) {
       <tbody>${rows}</tbody>
     </table>`)
 
-  await toPdf(el, `shift-${shiftReport.shift_date}-${shiftReport.period}.pdf`)
+  await toPdf([el], `shift-${shiftReport.shift_date}-${shiftReport.period}.pdf`)
 }
