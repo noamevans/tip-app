@@ -108,6 +108,7 @@ textarea { padding:12px 14px; }
 .calculation-card input[type="date"].calc-input::-webkit-date-and-time-value { display:flex; align-items:center; justify-content:center; min-height:0; height:100%; margin:0 auto; text-align:center; line-height:normal; }
 .calculation-card input[type="date"].calc-input::-webkit-datetime-edit { display:flex; align-items:center; justify-content:center; padding:0; line-height:normal; }
 .calculation-card input[type="date"].calc-input::-webkit-calendar-picker-indicator { margin:0; }
+:root[data-theme="dark"] .calculation-card .calc-date-control input[type="date"].calc-input { background-color:#151a15 !important; border-color:#394436 !important; color:#f1f4ec !important; color-scheme:dark; }
 .calc-input:focus { border-color:#95aa72; box-shadow:0 0 0 3px rgba(149,170,114,.16); }
 .shift-type-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 !important; }
 .calc-date-control { display:block; width:100%; min-width:0; margin:0; padding:0; }
