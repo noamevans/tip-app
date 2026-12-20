@@ -46,6 +46,7 @@ function App() {
   // ── App state ──────────────────────────────────────────────
   const [page, setPage] = useState("home");
   const [theme, setTheme] = useState(() => localStorage.getItem("tip-app-theme") || "light");
+  const [reportMonth, setReportMonth] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1); });
 
   const [shiftDate, setShiftDate] = useState(getYesterday);
   const [shiftType, setShiftType] = useState("Morning");
@@ -73,8 +74,6 @@ function App() {
   const [workerHistory, setWorkerHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(null);
-  const [reportMonth, setReportMonth] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1); });
-  const [reportOrder, setReportOrder] = useState("newest");
   const [editingShiftId, setEditingShiftId] = useState(null);
 
   const isManager = profile?.role === "manager";
@@ -302,7 +301,7 @@ function App() {
     const reportMonthKey = `${reportMonth.getFullYear()}-${String(reportMonth.getMonth() + 1).padStart(2, "0")}`;
     const shownShifts = page === "home" ? monthShifts : workerHistory
       .filter((shift) => shift.shift_date?.slice(0, 7) === reportMonthKey)
-      .slice().sort((a, b) => reportOrder === "newest" ? b.shift_date.localeCompare(a.shift_date) : a.shift_date.localeCompare(b.shift_date));
+      .slice().sort((a, b) => b.shift_date.localeCompare(a.shift_date));
     const reportHours = shownShifts.reduce((sum, shift) => sum + (Number(shift.hours) || 0), 0);
     const reportPaid = shownShifts.reduce((sum, shift) => sum + (Number(shift.total_paid) || 0), 0);
     const paidHours = shownShifts.filter((shift) => shift.kind !== "internship").reduce((sum, shift) => sum + (Number(shift.hours) || 0), 0);
@@ -324,10 +323,6 @@ function App() {
               <article><span>ממוצע שעתי</span><strong><span className="report-number-currency">₪</span>{Math.round(reportAverageRate).toLocaleString("he-IL")}</strong></article>
               <article><span>שעות עבודה</span><strong>{Math.ceil(reportHours).toLocaleString("he-IL")}</strong></article>
               <article><span>סה״כ שולם</span><strong><span className="report-number-currency">₪</span>{Math.round(reportPaid).toLocaleString("he-IL")}</strong></article>
-            </div>
-            <div className="report-sortbar" role="group" aria-label="סדר המשמרות">
-              <button className={reportOrder === "newest" ? "active" : ""} aria-pressed={reportOrder === "newest"} onClick={() => setReportOrder("newest")}>חדש לישן</button>
-              <button className={reportOrder === "oldest" ? "active" : ""} aria-pressed={reportOrder === "oldest"} onClick={() => setReportOrder("oldest")}>ישן לחדש</button>
             </div>
             {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Math.round(Number(shift.rate || 0)).toLocaleString("he-IL")} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Math.round(Number(shift.total_paid || 0)).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין דוחות בטווח התאריכים הזה.</p>}
           </section>
