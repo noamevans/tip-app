@@ -63,8 +63,8 @@ function workerSectionHtml(report, from, to) {
       <td style="${TD}">${r.hours.toFixed(2)}</td>
       ${r.kind === 'internship'
         ? `<td style="${TD}" colspan="2">התלמדות</td>`
-        : `<td style="${TD}">${r.rate.toFixed(2)}</td>
-      <td style="${TD}">${r.total_paid.toFixed(2)}</td>`}
+        : `<td style="${TD}">${Math.round(r.rate)}</td>
+      <td style="${TD}">${Math.round(r.total_paid)}</td>`}
     </tr>`).join('')
 
   return `
@@ -78,7 +78,7 @@ function workerSectionHtml(report, from, to) {
       <tbody>${rows}</tbody>
       <tfoot><tr style="${FOOT}">
         <td colspan="3" style="${TH}">סה"כ</td>
-        <td style="${TH}">${report.total_paid.toFixed(2)}</td>
+        <td style="${TH}">${Math.round(report.total_paid)}</td>
       </tr></tfoot>
     </table>`
 }
@@ -105,7 +105,7 @@ export async function downloadShiftReportPdf(shiftReport) {
 
   const el = mount(`
     <h2 style="font-size:20px;margin:0 0 6px;font-weight:700;">דוח משמרת — ${fmtDate(shiftReport.shift_date)} (${period})</h2>
-    <p style="color:#6b7280;margin:0 0 20px;font-size:13px;">סה"כ טיפים: ₪${shiftReport.total_tip_amount} &nbsp;&nbsp; סה"כ שעות: ${shiftReport.workers.filter(w => w.strict_pay == null).reduce((s, w) => s + w.hours_worked, 0).toFixed(2)}</p>
+    <p style="color:#6b7280;margin:0 0 20px;font-size:13px;">סה"כ טיפים: ₪${Math.round(shiftReport.total_tip_amount)} &nbsp;&nbsp; סה"כ שעות: ${shiftReport.workers.filter(w => w.strict_pay == null).reduce((s, w) => s + w.hours_worked, 0).toFixed(2)}</p>
     <table style="${TABLE}">
       <thead><tr style="${HEAD}">
         <th style="${TH}">עובד</th>

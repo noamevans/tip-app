@@ -26,8 +26,8 @@ function ReportTable({ report }) {
                 <td style={styles.td} colSpan={2}>התלמדות</td>
               ) : (
                 <>
-                  <td style={styles.td}>{row.rate.toFixed(2)}</td>
-                  <td style={styles.td}>{row.total_paid.toFixed(2)}</td>
+                  <td style={styles.td}>{Math.round(row.rate)}</td>
+                  <td style={styles.td}>{Math.round(row.total_paid)}</td>
                 </>
               )}
             </tr>
@@ -37,7 +37,7 @@ function ReportTable({ report }) {
           <tr style={{ backgroundColor: "#111827", color: "white" }}>
             <td style={styles.tfoot} colSpan={2}>סה"כ</td>
             <td style={styles.tfoot}></td>
-            <td style={styles.tfoot}>{report.total_paid.toFixed(2)}</td>
+            <td style={styles.tfoot}>{Math.round(report.total_paid)}</td>
           </tr>
         </tfoot>
       </table>

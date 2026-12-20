@@ -127,18 +127,21 @@ textarea { padding:12px 14px; }
 .calc-modal .modal-hours-input { height:68px !important; text-align:center; font-size:1.8rem; font-weight:800; }
 .calc-modal .calculate-button { margin-top:16px; }
 .calc-modal button { min-height:48px; font:inherit; font-size:.95rem; }
-.report-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:12px; margin-bottom:14px; padding:16px; border:1px solid #e8eae4; border-radius:15px; background:#fff; }
+.report-date-filters, .report-list-controls { padding:16px; border:1px solid #e8eae4; border-radius:15px; background:#fff; }
+.report-date-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+.report-list-controls { margin-bottom:14px; }
+.report-list-controls h2 { margin:0 0 12px; color:#17221e; font-family:'Heebo',system-ui,sans-serif; font-size:1rem; font-weight:800; }
+.report-list-controls > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(90px,.5fr); align-items:end; gap:12px; }
 .reports-panel { padding:16px; border:1px solid #e8eae4; border-radius:19px; background:#fff; }
 .reports-dashboard { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
 .reports-dashboard article { display:flex; min-width:0; min-height:94px; flex-direction:column; justify-content:space-between; gap:8px; padding:14px 12px; border:1px solid #e8eae4; border-radius:14px; background:#f8f9f6; }
 .reports-dashboard span { color:#707a73; font-size:.74rem; line-height:1.35; }
 .reports-dashboard strong { display:flex; align-items:baseline; gap:3px; color:#17221e; font-size:clamp(.9rem,4vw,1.08rem); line-height:1.2; font-variant-numeric:tabular-nums lining-nums; white-space:nowrap; direction:ltr; }
 .reports-dashboard .report-number-currency { color:inherit; font-size:.82em; }
-.report-filters label { display:grid; gap:5px; color:#626c66; font-size:.78rem; }
-.report-filters .report-order-filter { grid-column:auto; }
+.report-date-filters label, .report-list-controls label { display:grid; gap:7px; color:#626c66; font-size:.8rem; text-align:center; }
 .clear-filters { min-height:44px; padding:8px 13px; border:1px solid #e2e6dd; border-radius:11px; background:#fff; color:#455047; font:inherit; font-size:.82rem; font-weight:700; cursor:pointer; }
-.report-filters input, .report-filters select { display:block; width:100%; min-width:0; height:48px; min-height:48px; padding:8px 10px; border:1px solid #dfe4da; border-radius:11px; background:#fafbf8; color:#17221e; font:inherit; }
-.report-filters .clear-filters { width:100%; height:48px; }
+.report-date-filters input, .report-list-controls select { display:block; width:100%; min-width:0; height:48px; min-height:48px; padding:8px 10px; border:1px solid #dfe4da; border-radius:11px; background:#fafbf8; color:#17221e; font:inherit; text-align:center; text-align-last:center; }
+.report-list-controls .clear-filters { width:100%; height:48px; display:flex; align-items:center; justify-content:center; padding:8px 13px; }
 .calc-modal button[style*="backgroundColor: rgb(229, 231, 235)"] { background:#f0f2ed !important; color:#334035; border-radius:12px !important; }
 .calc-modal button[style*="backgroundColor: rgb(239, 68, 68)"] { background:#a43c34 !important; border-radius:12px !important; }
 @media (min-width:760px) {
@@ -149,8 +152,9 @@ textarea { padding:12px 14px; }
 :root[data-theme="dark"] .app-topbar { background:#151a15; border-color:#2b3329; }
 :root[data-theme="dark"] .app-topbar strong, :root[data-theme="dark"] .welcome-block h1, :root[data-theme="dark"] .section-heading h2, :root[data-theme="dark"] .calculation-header h1, :root[data-theme="dark"] .calc-section-title { color:#f1f4ec; }
 :root[data-theme="dark"] .signout, :root[data-theme="dark"] .welcome-block > p:last-child, :root[data-theme="dark"] .reports-heading p, :root[data-theme="dark"] .calc-instruction { color:#abb5a8; }
-:root[data-theme="dark"] .home-stats article, :root[data-theme="dark"] .shift-card, :root[data-theme="dark"] .calc-section, :root[data-theme="dark"] .report-filters, :root[data-theme="dark"] .reports-panel, :root[data-theme="dark"] .reports-dashboard article, :root[data-theme="dark"] .empty-note { background:#1a201a; border-color:#30392e; color:#eef2e8; }
-:root[data-theme="dark"] .home-stats span, :root[data-theme="dark"] .shift-card span, :root[data-theme="dark"] .report-filters label { color:#abb5a8; }
+:root[data-theme="dark"] .home-stats article, :root[data-theme="dark"] .shift-card, :root[data-theme="dark"] .calc-section, :root[data-theme="dark"] .report-date-filters, :root[data-theme="dark"] .report-list-controls, :root[data-theme="dark"] .reports-panel, :root[data-theme="dark"] .reports-dashboard article, :root[data-theme="dark"] .empty-note { background:#1a201a; border-color:#30392e; color:#eef2e8; }
+:root[data-theme="dark"] .home-stats span, :root[data-theme="dark"] .shift-card span, :root[data-theme="dark"] .report-date-filters label, :root[data-theme="dark"] .report-list-controls label { color:#abb5a8; }
+:root[data-theme="dark"] .report-list-controls h2 { color:#f1f4ec; }
 :root[data-theme="dark"] .reports-dashboard span { color:#abb5a8; }
 :root[data-theme="dark"] .reports-dashboard strong { color:#f1f4ec; }
 @media (max-width:380px) {

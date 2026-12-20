@@ -59,11 +59,11 @@ export function writeWorkerSection(ws, report, from, to) {
       fmtDate(r.shift_date),
       r.hours,
       isIntern ? 'התלמדות' : r.rate,
-      isIntern ? '' : r.total_paid,
+      isIntern ? '' : Math.round(r.total_paid),
     ]), i)
   })
 
-  styleHeader(ws.addRow(['סה"כ', '', '', report.total_paid]))
+  styleHeader(ws.addRow(['סה"כ', '', '', Math.round(report.total_paid)]))
 }
 
 // One report or many, stacked one section under the other on a single sheet.
