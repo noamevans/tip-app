@@ -4,7 +4,7 @@ import { supabase } from "./supabase";
 import LoginScreen from "./LoginScreen";
 import PendingScreen from "./PendingScreen";
 import Reports from "./Reports";
-import { getWorkers, getShifts, getShift, previewShift, createShift, updateShift } from "./api";
+import { getWorkers, getShifts, getShift, getWorkerReport, previewShift, createShift, updateShift } from "./api";
 
 const CreateDoc = lazy(() => import("./CreateDoc"));
 const ManageWorkers = lazy(() => import("./ManageWorkers"));
@@ -69,6 +69,9 @@ function App() {
   const [workersError, setWorkersError] = useState(null);
 
   const [shifts, setShifts] = useState([]);
+  const [workerHistory, setWorkerHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState(null);
   const [editingShiftId, setEditingShiftId] = useState(null);
 
   const isManager = profile?.role === "manager";
@@ -83,6 +86,16 @@ function App() {
       .then(setShifts)
       .catch(() => {});
   }, [profile]);
+
+  useEffect(() => {
+    if (!profile?.worker_id) return;
+    setHistoryLoading(true);
+    setHistoryError(null);
+    getWorkerReport(profile.worker_id)
+      .then((report) => setWorkerHistory(report.rows || []))
+      .catch((err) => setHistoryError(err.message))
+      .finally(() => setHistoryLoading(false));
+  }, [profile?.worker_id]);
 
   useEffect(() => {
     if (!shiftDate || shifts.length === 0) return;
@@ -266,8 +279,8 @@ function App() {
     || "עובד/ת";
   const today = new Date();
   const monthKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-  const monthShifts = shifts.filter((shift) => shift.shift_date?.slice(0, 7) === monthKey);
-  const monthTips = monthShifts.reduce((sum, shift) => sum + (Number(shift.total_tip_amount) || 0), 0);
+  const monthShifts = workerHistory.filter((shift) => shift.shift_date?.slice(0, 7) === monthKey);
+  const monthTips = monthShifts.reduce((sum, shift) => sum + (Number(shift.total_paid) || 0), 0);
   const nav = (
     <nav className="bottom-nav" aria-label="ניווט ראשי">
       <button className={page === "calculator" ? "active" : ""} onClick={() => setPage("calculator")} aria-current={page === "calculator" ? "page" : undefined}><span>₪</span>חישוב טיפים</button>
@@ -277,7 +290,7 @@ function App() {
   );
 
   if (page === "home" || page === "reports") {
-    const shownShifts = page === "home" ? monthShifts : shifts;
+    const shownShifts = page === "home" ? monthShifts : workerHistory;
     return <div className="app-shell">
       <header className="app-topbar"><strong>מחשבון טיפים</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header>
       <main className="app-content">
@@ -285,11 +298,11 @@ function App() {
           <section className="welcome-block"><p className="eyebrow">שלום,</p><h1>{displayName}</h1><p>המשמרות והטיפים שלך החודש</p></section>
           <div className="home-stats"><article><span>משמרות החודש</span><strong>{monthShifts.length}</strong></article><article><span>סך הטיפים</span><strong>₪{monthTips.toLocaleString("he-IL")}</strong></article></div>
           <section className="shift-section"><div className="section-heading"><h2>משמרות החודש</h2><button onClick={() => setPage("reports")}>כל הדוחות</button></div>
-            {workersLoading ? <p className="empty-note">טוען נתונים…</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift) => <article className="shift-card" key={shift.id}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long" })}</strong><span>{shift.period === "evening" ? "משמרת ערב" : "משמרת בוקר"}</span></div><b>₪{Number(shift.total_tip_amount || 0).toLocaleString("he-IL")}</b></article>)}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
+            {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
           </section>
         </> : <>
           <section className="welcome-block"><p className="eyebrow">היסטוריה</p><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></section>
-          {shownShifts.length ? <div className="shift-list">{shownShifts.map((shift) => <article className="shift-card" key={shift.id}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{shift.period === "evening" ? "משמרת ערב" : "משמרת בוקר"}</span></div><b>₪{Number(shift.total_tip_amount || 0).toLocaleString("he-IL")}</b></article>)}</div> : <p className="empty-note">אין עדיין דוחות שמורים.</p>}
+          {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין עדיין דוחות שמורים.</p>}
         </>}
       </main>{nav}<SpeedInsights />
     </div>;
