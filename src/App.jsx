@@ -330,7 +330,7 @@ function App() {
         <div className="calc-section" style={styles.section}>
           <label style={styles.label}>תאריך:</label>
 
-          <div className="shift-type-options" style={styles.chipContainer}>
+          <div className="shift-type-options">
             {[{ value: "Morning", label: "בוקר" }, { value: "Evening", label: "ערב" }].map(({ value, label }) => (
               <div
                 key={value}
