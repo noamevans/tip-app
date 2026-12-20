@@ -140,6 +140,9 @@ textarea { padding:12px 14px; }
 .reports-dashboard span { color:#707a73; font-size:.74rem; line-height:1.35; }
 .reports-dashboard strong { display:flex; align-items:baseline; gap:3px; color:#17221e; font-size:clamp(.9rem,4vw,1.08rem); line-height:1.2; font-variant-numeric:tabular-nums lining-nums; white-space:nowrap; direction:ltr; }
 .reports-dashboard .report-number-currency { color:inherit; font-size:.82em; }
+.report-sortbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0 0 12px; padding:4px; border:1px solid #e8eae4; border-radius:13px; background:#f4f6f1; }
+.report-sortbar button { min-height:44px; padding:9px 12px; border:0; border-radius:10px; background:transparent; color:#667064; font:inherit; font-size:.85rem; font-weight:700; cursor:pointer; }
+.report-sortbar button.active { background:#fff; color:#26331f; box-shadow:0 1px 4px rgba(25,35,20,.12); }
 .report-date-filters label, .report-list-controls label { display:grid; gap:7px; color:#626c66; font-size:.8rem; text-align:center; }
 .clear-filters { min-height:44px; padding:8px 13px; border:1px solid #e2e6dd; border-radius:11px; background:#fff; color:#455047; font:inherit; font-size:.82rem; font-weight:700; cursor:pointer; }
 .report-date-filters input, .report-list-controls select { display:block; width:100%; min-width:0; height:48px; min-height:48px; padding:8px 10px; border:1px solid #dfe4da; border-radius:11px; background:#fafbf8; color:#17221e; font:inherit; text-align:center; text-align-last:center; }
@@ -160,6 +163,9 @@ textarea { padding:12px 14px; }
 :root[data-theme="dark"] .report-list-controls h2 { color:#f1f4ec; }
 :root[data-theme="dark"] .reports-dashboard span { color:#abb5a8; }
 :root[data-theme="dark"] .reports-dashboard strong { color:#f1f4ec; }
+:root[data-theme="dark"] .report-sortbar { background:#151a15; border-color:#30392e; }
+:root[data-theme="dark"] .report-sortbar button { color:#abb5a8; }
+:root[data-theme="dark"] .report-sortbar button.active { background:#303b29; color:#e3f4bd; }
 @media (max-width:380px) {
   .reports-dashboard { gap:7px; }
   .reports-dashboard article { min-height:88px; padding:12px 8px; }

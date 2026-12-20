@@ -325,7 +325,10 @@ function App() {
               <article><span>שעות עבודה</span><strong>{Math.ceil(reportHours).toLocaleString("he-IL")}</strong></article>
               <article><span>סה״כ שולם</span><strong><span className="report-number-currency">₪</span>{Math.round(reportPaid).toLocaleString("he-IL")}</strong></article>
             </div>
-            <section className="report-list-controls"><h2>סידור הרשימה</h2><div><label>סדר המשמרות<select value={reportOrder} onChange={(event) => setReportOrder(event.target.value)}><option value="newest">החדשות קודם</option><option value="oldest">הישנות קודם</option></select></label><button className="clear-filters" onClick={() => { const now = new Date(); setReportMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setReportOrder("newest"); }}>איפוס</button></div></section>
+            <div className="report-sortbar" role="group" aria-label="סדר המשמרות">
+              <button className={reportOrder === "newest" ? "active" : ""} aria-pressed={reportOrder === "newest"} onClick={() => setReportOrder("newest")}>חדש לישן</button>
+              <button className={reportOrder === "oldest" ? "active" : ""} aria-pressed={reportOrder === "oldest"} onClick={() => setReportOrder("oldest")}>ישן לחדש</button>
+            </div>
             {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Math.round(Number(shift.rate || 0)).toLocaleString("he-IL")} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Math.round(Number(shift.total_paid || 0)).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין דוחות בטווח התאריכים הזה.</p>}
           </section>
         </>}
