@@ -45,6 +45,7 @@ function App() {
 
   // ── App state ──────────────────────────────────────────────
   const [page, setPage] = useState("home");
+  const [theme, setTheme] = useState(() => localStorage.getItem("tip-app-theme") || "light");
 
   const [shiftDate, setShiftDate] = useState(getYesterday);
   const [shiftType, setShiftType] = useState("Morning");
@@ -78,6 +79,11 @@ function App() {
   const [editingShiftId, setEditingShiftId] = useState(null);
 
   const isManager = profile?.role === "manager";
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("tip-app-theme", theme);
+  }, [theme]);
 
   useEffect(() => {
     if (!profile) return;
@@ -291,13 +297,14 @@ function App() {
       <button className={page === "reports" ? "active" : ""} onClick={() => setPage("reports")} aria-current={page === "reports" ? "page" : undefined}><span>▤</span>דוחות</button>
     </nav>
   );
+  const themeToggle = <button className="theme-toggle" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "מעבר למצב בהיר" : "מעבר למצב כהה"} title={theme === "dark" ? "מצב בהיר" : "מצב כהה"}>{theme === "dark" ? "☀️" : "🌙"}</button>;
 
   if (page === "home" || page === "reports") {
     const shownShifts = page === "home" ? monthShifts : workerHistory
       .filter((shift) => (!reportFrom || shift.shift_date >= reportFrom) && (!reportTo || shift.shift_date <= reportTo))
       .slice().sort((a, b) => reportOrder === "newest" ? b.shift_date.localeCompare(a.shift_date) : a.shift_date.localeCompare(b.shift_date));
     return <div className="app-shell">
-      <header className="app-topbar"><strong>מחשבון טיפים</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header>
+      <header className="app-topbar"><strong>מחשבון טיפים</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></div></header>
       <main className="app-content">
         {page === "home" ? <>
           <section className="welcome-block"><p className="eyebrow">שלום,</p><h1>{displayName}</h1><p>המשמרות והטיפים שלך החודש</p></section>
@@ -306,8 +313,8 @@ function App() {
             {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => { const shiftMeta = shifts.find((item) => item.shift_date === shift.shift_date); const date = new Date(`${shift.shift_date}T12:00:00`); const period = shift.period || shiftMeta?.period; return <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{date.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</strong><span>{period === "evening" ? "משמרת ערב" : period === "morning" ? "משמרת בוקר" : "משמרת"} · {Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>; })}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
           </section>
         </> : <>
-          <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => setPage("createDoc")}>דוח לענת</button></div></section>
-          <div className="report-filters"><label>מתאריך<input type="date" value={reportFrom} onChange={(event) => setReportFrom(event.target.value)} /></label><label>עד תאריך<input type="date" value={reportTo} onChange={(event) => setReportTo(event.target.value)} /></label><label>סדר<select value={reportOrder} onChange={(event) => setReportOrder(event.target.value)}><option value="newest">החדשות קודם</option><option value="oldest">הישנות קודם</option></select></label></div>
+          <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => setPage("createDoc")}>דוח להדר</button></div></section>
+          <div className="report-filters"><label>מתאריך<input type="date" value={reportFrom} onChange={(event) => setReportFrom(event.target.value)} /></label><label>עד תאריך<input type="date" value={reportTo} onChange={(event) => setReportTo(event.target.value)} /></label><label>סדר<select value={reportOrder} onChange={(event) => setReportOrder(event.target.value)}><option value="newest">החדשות קודם</option><option value="oldest">הישנות קודם</option></select></label><button className="clear-filters" onClick={() => { setReportFrom(""); setReportTo(""); setReportOrder("newest"); }}>ניקוי סינון</button></div>
           {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין דוחות בטווח התאריכים הזה.</p>}
         </>}
       </main>{nav}<SpeedInsights />
@@ -316,7 +323,7 @@ function App() {
 
   return (
     <div className="app-shell calculator-shell">
-      <header className="app-topbar"><strong>מחשבון טיפים</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header>
+      <header className="app-topbar"><strong>מחשבון טיפים</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></div></header>
       <div className="calculation-card" style={styles.card}>
 
         {/* HEADER */}
@@ -328,6 +335,7 @@ function App() {
 
         {/* SHIFT */}
         <div className="calc-section" style={styles.section}>
+          <h2 className="calc-section-title">פרטי המשמרת</h2><p className="calc-instruction">בחרו יום ושעת משמרת.</p>
           <label style={styles.label}>תאריך:</label>
 
           <div className="shift-type-options">
@@ -351,6 +359,7 @@ function App() {
 
         {/* WORKERS */}
         <div className="calc-section team-section" style={styles.section}>
+          <h2 className="calc-section-title">צוות המשמרת</h2><p className="calc-instruction">הוסיפו כל עובד והזינו את שעות העבודה שלו.</p>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
             <label style={{ ...styles.label, marginBottom: 0 }}>צוות:</label>
             {isManager && (
@@ -403,6 +412,7 @@ function App() {
 
         {/* TIPS */}
         <div className="calc-section" style={styles.section}>
+          <h2 className="calc-section-title">סכום הטיפים</h2><p className="calc-instruction">הזינו את סך הטיפים לחלוקה במשמרת.</p>
           <label style={styles.label}>סה"כ טיפים:</label>
 
           <input className="calc-input tip-input"
