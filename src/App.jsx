@@ -301,7 +301,7 @@ function App() {
             {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
           </section>
         </> : <>
-          <section className="welcome-block"><p className="eyebrow">היסטוריה</p><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></section>
+          <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => setPage("createDoc")}>דוח לענת</button></div></section>
           {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין עדיין דוחות שמורים.</p>}
         </>}
       </main>{nav}<SpeedInsights />
@@ -317,14 +317,7 @@ function App() {
         <div style={styles.header}>
           <h1 style={styles.title}>חישוב טיפים</h1>
 
-          <div style={styles.headerActions}>
-            <button
-              style={styles.reportsButton}
-              onClick={() => setPage("createDoc")}
-            >
-              דוח לענת
-            </button>
-          </div>
+          {isManager && <button style={styles.pencilChip} onClick={() => setPage("manageWorkers")} aria-label="ניהול עובדים">ניהול צוות</button>}
         </div>
 
         {/* SHIFT */}
@@ -498,11 +491,12 @@ const styles = {
 
   card: {
     width: "100%",
-    maxWidth: "450px",
+    maxWidth: "620px",
     backgroundColor: "white",
-    padding: "clamp(16px, 5vw, 30px)",
-    borderRadius: "16px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+    padding: "clamp(20px, 5vw, 32px)",
+    borderRadius: "22px",
+    border: "1px solid #e8eae4",
+    boxShadow: "0 12px 36px rgba(30,40,32,0.07)",
   },
 
   header: {
@@ -554,7 +548,7 @@ const styles = {
     lineHeight: "1.4",
   },
 
-  section: { marginBottom: "25px" },
+  section: { marginBottom: "22px" },
 
   label: {
     fontWeight: "bold",
@@ -564,9 +558,12 @@ const styles = {
 
   input: {
     width: "100%",
-    padding: "12px",
-    borderRadius: "8px",
-    border: "1px solid #ccc",
+    padding: "13px 14px",
+    borderRadius: "12px",
+    border: "1px solid #dfe3da",
+    backgroundColor: "#fbfcf9",
+    color: "#17221e",
+    font: "inherit",
   },
 
   button: {

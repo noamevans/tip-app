@@ -62,6 +62,10 @@ body {
 .section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
 .section-heading h2 { margin:0; font-size:1.1rem; font-weight:800; }
 .section-heading button { border:0; background:transparent; color:#556b3c; font:inherit; font-weight:700; cursor:pointer; }
+.reports-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.reports-heading h1 { margin:0; font-size:clamp(1.8rem,7vw,2.5rem); letter-spacing:-.04em; font-weight:800; line-height:1.15; }
+.reports-heading p { margin:8px 0 0; color:#707a73; font-size:.95rem; }
+.report-action { flex:0 0 auto; min-height:44px; padding:0 15px; border:0; border-radius:12px; background:#17221e; color:#fff; font:inherit; font-size:.82rem; font-weight:700; cursor:pointer; }
 .shift-list { display:grid; gap:9px; }
 .shift-card { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 16px; border:1px solid #e8eae4; border-radius:15px; background:#fff; }
 .shift-card > div { display:grid; gap:2px; }
@@ -74,7 +78,14 @@ body {
 .bottom-nav button span { font-size:1.35rem; line-height:1.1; }
 .bottom-nav button.active { background:#edf2df; color:#354725; font-weight:800; }
 .calculator-shell { display:flex; flex-direction:column; align-items:center; }
-.calculator-shell > div[style] { margin:20px 16px 30px; }
+.calculator-shell > .app-topbar { width:100%; }
+.calculator-shell > div[style] { margin:26px 16px 32px; }
+.calculator-shell h1[style] { margin:0; font-family:'Heebo',system-ui,sans-serif; letter-spacing:-.03em; }
+.calculator-shell label { color:#455047; font-size:.9rem; }
+.calculator-shell select { font:inherit; background:#fbfcf9; }
+.calculator-shell [style*="borderRadius: 999px"] { transition:transform .15s ease,background-color .15s ease; }
+.calculator-shell [style*="borderRadius: 999px"]:hover { transform:translateY(-1px); }
+.calculator-shell .bottom-nav { width:min(100% - 32px,520px); }
 @media (min-width:760px) {
   .app-shell { padding-bottom:30px; }
   .app-topbar { padding-inline:clamp(24px,5vw,72px); }
