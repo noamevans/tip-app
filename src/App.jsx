@@ -299,9 +299,10 @@ function App() {
 
   if (page === "home" || page === "reports") {
     const reportMonthKey = `${reportMonth.getFullYear()}-${String(reportMonth.getMonth() + 1).padStart(2, "0")}`;
-    const shownShifts = page === "home" ? monthShifts : workerHistory
-      .filter((shift) => shift.shift_date?.slice(0, 7) === reportMonthKey)
-      .slice().sort((a, b) => b.shift_date.localeCompare(a.shift_date));
+    const shownShifts = page === "home"
+      ? monthShifts.slice().sort((a, b) => b.shift_date.localeCompare(a.shift_date))
+      : workerHistory.filter((shift) => shift.shift_date?.slice(0, 7) === reportMonthKey)
+        .slice().sort((a, b) => a.shift_date.localeCompare(b.shift_date));
     const reportHours = shownShifts.reduce((sum, shift) => sum + (Number(shift.hours) || 0), 0);
     const reportPaid = shownShifts.reduce((sum, shift) => sum + (Number(shift.total_paid) || 0), 0);
     const paidHours = shownShifts.filter((shift) => shift.kind !== "internship").reduce((sum, shift) => sum + (Number(shift.hours) || 0), 0);
