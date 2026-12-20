@@ -350,11 +350,13 @@ function App() {
             ))}
           </div>
 
-          <input className="calc-input"
-            type="date"
-            value={shiftDate}
-            onChange={(e) => setShiftDate(e.target.value)}
-          />
+          <div className="calc-date-control">
+            <input className="calc-input"
+              type="date"
+              value={shiftDate}
+              onChange={(e) => setShiftDate(e.target.value)}
+            />
+          </div>
         </div>
 
         {/* WORKERS */}
