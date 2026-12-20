@@ -168,7 +168,7 @@ function App() {
       setShiftBody(body);
       setShiftReport(report);
       setSaved(false);
-      setPage("reports");
+      setPage("reportPreview");
     } catch (err) {
       alert(err.message);
     } finally {
@@ -213,7 +213,7 @@ function App() {
   if (!profile || profile.role === "pending") return <PendingScreen session={session} />;
 
   // ── Pages ──────────────────────────────────────────────────
-  if (page === "reports") {
+  if (page === "reportPreview") {
     return (
       <>
         <Reports
@@ -260,13 +260,49 @@ function App() {
     );
   }
 
+  const displayName = session.user.user_metadata?.full_name
+    || session.user.user_metadata?.name
+    || session.user.email?.split("@")[0]
+    || "עובד/ת";
+  const today = new Date();
+  const monthKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+  const monthShifts = shifts.filter((shift) => shift.shift_date?.slice(0, 7) === monthKey);
+  const monthTips = monthShifts.reduce((sum, shift) => sum + (Number(shift.total_tip_amount) || 0), 0);
+  const nav = (
+    <nav className="bottom-nav" aria-label="ניווט ראשי">
+      <button className={page === "calculator" ? "active" : ""} onClick={() => setPage("calculator")} aria-current={page === "calculator" ? "page" : undefined}><span>₪</span>חישוב טיפים</button>
+      <button className={page === "home" ? "active" : ""} onClick={() => setPage("home")} aria-current={page === "home" ? "page" : undefined}><span>⌂</span>בית</button>
+      <button className={page === "reports" ? "active" : ""} onClick={() => setPage("reports")} aria-current={page === "reports" ? "page" : undefined}><span>▤</span>דוחות</button>
+    </nav>
+  );
+
+  if (page === "home" || page === "reports") {
+    const shownShifts = page === "home" ? monthShifts : shifts;
+    return <div className="app-shell">
+      <header className="app-topbar"><strong>מחשבון טיפים</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header>
+      <main className="app-content">
+        {page === "home" ? <>
+          <section className="welcome-block"><p className="eyebrow">שלום,</p><h1>{displayName}</h1><p>המשמרות והטיפים שלך החודש</p></section>
+          <div className="home-stats"><article><span>משמרות החודש</span><strong>{monthShifts.length}</strong></article><article><span>סך הטיפים</span><strong>₪{monthTips.toLocaleString("he-IL")}</strong></article></div>
+          <section className="shift-section"><div className="section-heading"><h2>משמרות החודש</h2><button onClick={() => setPage("reports")}>כל הדוחות</button></div>
+            {workersLoading ? <p className="empty-note">טוען נתונים…</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift) => <article className="shift-card" key={shift.id}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long" })}</strong><span>{shift.period === "evening" ? "משמרת ערב" : "משמרת בוקר"}</span></div><b>₪{Number(shift.total_tip_amount || 0).toLocaleString("he-IL")}</b></article>)}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
+          </section>
+        </> : <>
+          <section className="welcome-block"><p className="eyebrow">היסטוריה</p><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></section>
+          {shownShifts.length ? <div className="shift-list">{shownShifts.map((shift) => <article className="shift-card" key={shift.id}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{shift.period === "evening" ? "משמרת ערב" : "משמרת בוקר"}</span></div><b>₪{Number(shift.total_tip_amount || 0).toLocaleString("he-IL")}</b></article>)}</div> : <p className="empty-note">אין עדיין דוחות שמורים.</p>}
+        </>}
+      </main>{nav}<SpeedInsights />
+    </div>;
+  }
+
   return (
-    <div style={styles.page}>
+    <div className="app-shell calculator-shell">
+      <header className="app-topbar"><strong>מחשבון טיפים</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header>
       <div style={styles.card}>
 
         {/* HEADER */}
         <div style={styles.header}>
-          <h1 style={styles.title}>מחשב טיפים</h1>
+          <h1 style={styles.title}>חישוב טיפים</h1>
 
           <div style={styles.headerActions}>
             <button
@@ -274,12 +310,6 @@ function App() {
               onClick={() => setPage("createDoc")}
             >
               דוח לענת
-            </button>
-            <button
-              style={styles.signOutButton}
-              onClick={() => supabase.auth.signOut()}
-            >
-              התנתק
             </button>
           </div>
         </div>
@@ -435,6 +465,7 @@ function App() {
           </div>
         </div>
       )}
+      {nav}
       <SpeedInsights />
     </div>
   );
