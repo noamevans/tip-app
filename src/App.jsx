@@ -325,9 +325,9 @@ function App() {
           <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => setPage("createDoc")}>דוח להדר</button></div></section>
           <section className="reports-panel">
             <div className="reports-dashboard">
-              <article><span>תעריף ממוצע לשעה</span><strong>₪{reportAverageRate.toFixed(2)}</strong></article>
-              <article><span>שעות עבודה</span><strong>{reportHours.toFixed(2)}</strong></article>
-              <article><span>סה״כ שולם</span><strong>₪{reportPaid.toLocaleString("he-IL", { maximumFractionDigits: 2 })}</strong></article>
+              <article><span>תעריף ממוצע לשעה</span><strong><span className="report-number-currency">₪</span>{reportAverageRate.toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></article>
+              <article><span>שעות עבודה</span><strong>{reportHours.toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></article>
+              <article><span>סה״כ שולם</span><strong><span className="report-number-currency">₪</span>{reportPaid.toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></article>
             </div>
             <div className="report-filters">
               <label>מתאריך<input type="date" value={reportFrom} onChange={(event) => setReportFrom(event.target.value)} /></label>
