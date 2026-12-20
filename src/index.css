@@ -117,12 +117,17 @@ body {
   .calculation-card > .calc-section { padding:19px 20px; }
 }
 @media (max-width:480px) {
-  .calculator-shell > div[style] { width:calc(100% - 32px); margin:18px 16px 26px; }
+  .calculator-shell > div[style] { width:calc(100% - 48px); margin:18px 24px 30px; }
   .calculation-header h1 { font-size:1.5rem !important; }
-  .calc-section { padding:14px; gap:11px; }
-  .calc-input { min-height:52px; }
-  .shift-type-option { min-height:46px; }
-  .worker-chip { min-height:44px; }
+  .calculation-header { margin-bottom:22px !important; padding:0 2px 16px; }
+  .calc-section { padding:17px; gap:13px; margin-bottom:18px !important; }
+  .calc-input { min-height:56px; padding:14px 16px; }
+  .shift-type-options { gap:12px; }
+  .shift-type-option { min-height:58px; font-size:1rem; }
+  .worker-chip { min-height:48px; padding-inline:16px !important; }
+  .calculate-button { min-height:58px; }
+  .calculator-shell .bottom-nav { position:fixed; inset:auto 16px max(8px, env(safe-area-inset-bottom)) 16px; width:auto; margin:0; padding:7px 10px; }
+  .calculator-shell .bottom-nav button { min-height:58px; }
   .calc-modal { padding:20px !important; }
 }
 @media (min-width:760px) {
