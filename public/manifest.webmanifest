@@ -1,6 +1,6 @@
 {
-  "name": "מחשבון טיפים",
-  "short_name": "טיפים",
+  "name": "המחתרת התאילנדית",
+  "short_name": "המחתרת",
   "description": "חישוב טיפים וניהול דוחות משמרות",
   "lang": "he",
   "dir": "rtl",
@@ -10,6 +10,6 @@
   "background_color": "#f7f7f5",
   "theme_color": "#f7f7f5",
   "icons": [
-    { "src": "/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

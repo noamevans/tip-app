@@ -313,7 +313,7 @@ function App() {
     const paidHours = shownShifts.filter((shift) => shift.kind !== "internship").reduce((sum, shift) => sum + (Number(shift.hours) || 0), 0);
     const reportAverageRate = paidHours ? reportPaid / paidHours : 0;
     return <div className="app-shell">
-      <header className="app-topbar"><strong>מחשבון טיפים</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></div></header>
+      <header className="app-topbar"><strong>המחתרת התאילנדית</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></div></header>
       <main className="app-content">
         {page === "home" ? <>
           <section className="welcome-block"><p className="eyebrow">שלום,</p><h1>{displayName}</h1><p>המשמרות והטיפים שלך החודש</p></section>
@@ -344,7 +344,7 @@ function App() {
 
   return (
     <div className="app-shell calculator-shell">
-      <header className="app-topbar"><strong>מחשבון טיפים</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></div></header>
+      <header className="app-topbar"><strong>המחתרת התאילנדית</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></div></header>
       <div className="calculation-card" style={styles.card}>
 
         {/* HEADER */}
