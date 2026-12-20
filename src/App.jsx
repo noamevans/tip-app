@@ -481,7 +481,7 @@ const styles = {
   },
 
   card: {
-    width: "100%",
+    width: "calc(100% - 48px)",
     maxWidth: "620px",
     backgroundColor: "#fff",
     padding: "clamp(20px, 5vw, 32px)",

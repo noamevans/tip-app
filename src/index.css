@@ -126,7 +126,7 @@ body {
   .shift-type-option { min-height:58px; font-size:1rem; }
   .worker-chip { min-height:48px; padding-inline:16px !important; }
   .calculate-button { min-height:58px; }
-  .calculator-shell .bottom-nav { position:fixed; inset:auto 16px max(8px, env(safe-area-inset-bottom)) 16px; width:auto; margin:0; padding:7px 10px; }
+  .calculator-shell .bottom-nav { position:fixed; inset:auto 16px 0 16px; width:auto; margin:0; padding:7px 10px calc(7px + env(safe-area-inset-bottom)); }
   .calculator-shell .bottom-nav button { min-height:58px; }
   .calc-modal { padding:20px !important; }
 }
