@@ -325,14 +325,14 @@ function App() {
           <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => setPage("createDoc")}>דוח להדר</button></div></section>
           <section className="reports-panel">
             <div className="reports-dashboard">
-              <article><span>תעריף ממוצע לשעה</span><strong><span className="report-number-currency">₪</span>{reportAverageRate.toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></article>
-              <article><span>שעות עבודה</span><strong>{reportHours.toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></article>
+              <article><span>ממוצע שעתי</span><strong><span className="report-number-currency">₪</span>{reportAverageRate.toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></article>
+              <article><span>שעות עבודה</span><strong>{Math.ceil(reportHours).toLocaleString("he-IL")}</strong></article>
               <article><span>סה״כ שולם</span><strong><span className="report-number-currency">₪</span>{reportPaid.toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></article>
             </div>
             <div className="report-filters">
               <label>מתאריך<input type="date" value={reportFrom} onChange={(event) => setReportFrom(event.target.value)} /></label>
               <label>עד תאריך<input type="date" value={reportTo} onChange={(event) => setReportTo(event.target.value)} /></label>
-              <label>סדר המשמרות<select value={reportOrder} onChange={(event) => setReportOrder(event.target.value)}><option value="newest">החדשות קודם</option><option value="oldest">הישנות קודם</option></select></label>
+              <label className="report-order-filter">סדר המשמרות<select value={reportOrder} onChange={(event) => setReportOrder(event.target.value)}><option value="newest">החדשות קודם</option><option value="oldest">הישנות קודם</option></select></label>
               <button className="clear-filters" onClick={() => { const range = getCurrentMonthRange(); setReportFrom(range.from); setReportTo(range.to); setReportOrder("newest"); }}>איפוס לחודש הנוכחי</button>
             </div>
             {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין דוחות בטווח התאריכים הזה.</p>}
