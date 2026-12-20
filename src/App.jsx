@@ -298,7 +298,7 @@ function App() {
           <section className="welcome-block"><p className="eyebrow">שלום,</p><h1>{displayName}</h1><p>המשמרות והטיפים שלך החודש</p></section>
           <div className="home-stats"><article><span>משמרות החודש</span><strong>{monthShifts.length}</strong></article><article><span>סך הטיפים</span><strong>₪{monthTips.toLocaleString("he-IL")}</strong></article></div>
           <section className="shift-section"><div className="section-heading"><h2>משמרות החודש</h2><button onClick={() => setPage("reports")}>כל הדוחות</button></div>
-            {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
+            {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => { const shiftMeta = shifts.find((item) => item.shift_date === shift.shift_date); const date = new Date(`${shift.shift_date}T12:00:00`); const period = shift.period || shiftMeta?.period; return <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{date.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</strong><span>{period === "evening" ? "משמרת ערב" : period === "morning" ? "משמרת בוקר" : "משמרת"} · {Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>; })}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
           </section>
         </> : <>
           <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => setPage("createDoc")}>דוח לענת</button></div></section>
@@ -311,46 +311,40 @@ function App() {
   return (
     <div className="app-shell calculator-shell">
       <header className="app-topbar"><strong>מחשבון טיפים</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header>
-      <div style={styles.card}>
+      <div className="calculation-card" style={styles.card}>
 
         {/* HEADER */}
-        <div style={styles.header}>
-          <h1 style={styles.title}>חישוב טיפים</h1>
+        <div className="calculation-header" style={styles.header}>
+          <div><p className="eyebrow">משמרת חדשה</p><h1 style={styles.title}>חישוב טיפים</h1></div>
 
           {isManager && <button style={styles.pencilChip} onClick={() => setPage("manageWorkers")} aria-label="ניהול עובדים">ניהול צוות</button>}
         </div>
 
         {/* SHIFT */}
-        <div style={styles.section}>
+        <div className="calc-section" style={styles.section}>
           <label style={styles.label}>תאריך:</label>
 
-          <div style={styles.chipContainer}>
+          <div className="shift-type-options" style={styles.chipContainer}>
             {[{ value: "Morning", label: "בוקר" }, { value: "Evening", label: "ערב" }].map(({ value, label }) => (
               <div
                 key={value}
                 onClick={() => setShiftType(value)}
-                style={{
-                  ...styles.chip,
-                  backgroundColor:
-                    shiftType === value ? "#111827" : "#e5e7eb",
-                  color: shiftType === value ? "white" : "black",
-                }}
+                className={`shift-type-option ${shiftType === value ? "selected" : ""}`}
               >
                 {label}
               </div>
             ))}
           </div>
 
-          <input
+          <input className="calc-input"
             type="date"
             value={shiftDate}
             onChange={(e) => setShiftDate(e.target.value)}
-            style={styles.input}
           />
         </div>
 
         {/* WORKERS */}
-        <div style={styles.section}>
+        <div className="calc-section team-section" style={styles.section}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
             <label style={{ ...styles.label, marginBottom: 0 }}>צוות:</label>
             {isManager && (
@@ -358,7 +352,7 @@ function App() {
             )}
           </div>
 
-          <select
+          <select className="calc-input"
             value=""
             onChange={(e) => {
               setSelectedWorker(e.target.value);
@@ -366,7 +360,6 @@ function App() {
               setHoursInput("");
               setShowModal(true);
             }}
-            style={styles.input}
             disabled={workersLoading}
           >
             <option value="">
@@ -384,11 +377,11 @@ function App() {
               ))}
           </select>
 
-          <div style={styles.tagsContainer}>
+          <div className="worker-chips" style={styles.tagsContainer}>
             {workersList.map((w, i) => (
               <div
                 key={i}
-                style={styles.tag}
+                className="worker-chip"
                 onClick={() => {
                   setSelectedWorker(w.worker_id);
                   setHoursInput(String(w.total_hours || ""));
@@ -403,42 +396,40 @@ function App() {
         </div>
 
         {/* TIPS */}
-        <div style={styles.section}>
+        <div className="calc-section" style={styles.section}>
           <label style={styles.label}>סה"כ טיפים:</label>
 
-          <input
+          <input className="calc-input tip-input"
             type="number"
             value={tipAmount}
             onChange={(e) => setTipAmount(e.target.value)}
-            style={styles.input}
           />
         </div>
 
-        <button style={styles.button} onClick={handlePreview} disabled={previewing}>
+        <button className="calculate-button" onClick={handlePreview} disabled={previewing}>
           {previewing ? "מחשב…" : "חשב טיפים"}
         </button>
       </div>
 
       {/* MODAL */}
       {showModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modal}>
+        <div className="calc-modal-overlay" style={styles.modalOverlay}>
+          <div className="calc-modal" style={styles.modal}>
 
             <h2>
               {workers.find((w) => w.id === selectedWorker)?.full_name ?? selectedWorker}
             </h2>
 
             <label style={styles.label}>שעות עבודה</label>
-            <input
+            <input className="calc-input modal-hours-input"
               type="text"
               inputMode="decimal"
               value={hoursInput}
               onChange={(e) => setHoursInput(e.target.value)}
               placeholder="0"
-              style={{ ...styles.input, fontSize: "2rem", textAlign: "center", height: "80px" }}
             />
 
-            <button style={styles.button} onClick={saveWorker}>
+            <button className="calculate-button" onClick={saveWorker}>
               שמור
             </button>
 
@@ -492,7 +483,7 @@ const styles = {
   card: {
     width: "100%",
     maxWidth: "620px",
-    backgroundColor: "white",
+    backgroundColor: "#fff",
     padding: "clamp(20px, 5vw, 32px)",
     borderRadius: "22px",
     border: "1px solid #e8eae4",
@@ -507,7 +498,7 @@ const styles = {
   },
 
   title: {
-    fontSize: "22px",
+    fontSize: "1.8rem",
     fontWeight: "700",
   },
 
