@@ -127,8 +127,10 @@ textarea { padding:12px 14px; }
 .calc-modal .modal-hours-input { height:68px !important; text-align:center; font-size:1.8rem; font-weight:800; }
 .calc-modal .calculate-button { margin-top:16px; }
 .calc-modal button { min-height:48px; font:inherit; font-size:.95rem; }
-.report-date-filters, .report-list-controls { padding:16px; border:1px solid #e8eae4; border-radius:15px; background:#fff; }
-.report-date-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+.report-month-picker, .report-list-controls { padding:16px; border:1px solid #e8eae4; border-radius:15px; background:#fff; }
+.report-month-picker { display:grid; grid-template-columns:48px minmax(0,1fr) 48px; align-items:center; gap:12px; margin-bottom:14px; text-align:center; }
+.report-month-picker strong { font-size:1.05rem; font-weight:800; text-transform:capitalize; }
+.report-month-picker button { display:grid; place-items:center; width:48px; height:48px; border:1px solid #e2e6dd; border-radius:13px; background:#f8f9f6; color:#34432c; font-size:1.8rem; line-height:1; cursor:pointer; }
 .report-list-controls { margin-bottom:14px; }
 .report-list-controls h2 { margin:0 0 12px; color:#17221e; font-family:'Heebo',system-ui,sans-serif; font-size:1rem; font-weight:800; }
 .report-list-controls > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(90px,.5fr); align-items:end; gap:12px; }
@@ -152,8 +154,9 @@ textarea { padding:12px 14px; }
 :root[data-theme="dark"] .app-topbar { background:#151a15; border-color:#2b3329; }
 :root[data-theme="dark"] .app-topbar strong, :root[data-theme="dark"] .welcome-block h1, :root[data-theme="dark"] .section-heading h2, :root[data-theme="dark"] .calculation-header h1, :root[data-theme="dark"] .calc-section-title { color:#f1f4ec; }
 :root[data-theme="dark"] .signout, :root[data-theme="dark"] .welcome-block > p:last-child, :root[data-theme="dark"] .reports-heading p, :root[data-theme="dark"] .calc-instruction { color:#abb5a8; }
-:root[data-theme="dark"] .home-stats article, :root[data-theme="dark"] .shift-card, :root[data-theme="dark"] .calc-section, :root[data-theme="dark"] .report-date-filters, :root[data-theme="dark"] .report-list-controls, :root[data-theme="dark"] .reports-panel, :root[data-theme="dark"] .reports-dashboard article, :root[data-theme="dark"] .empty-note { background:#1a201a; border-color:#30392e; color:#eef2e8; }
-:root[data-theme="dark"] .home-stats span, :root[data-theme="dark"] .shift-card span, :root[data-theme="dark"] .report-date-filters label, :root[data-theme="dark"] .report-list-controls label { color:#abb5a8; }
+:root[data-theme="dark"] .home-stats article, :root[data-theme="dark"] .shift-card, :root[data-theme="dark"] .calc-section, :root[data-theme="dark"] .report-month-picker, :root[data-theme="dark"] .report-list-controls, :root[data-theme="dark"] .reports-panel, :root[data-theme="dark"] .reports-dashboard article, :root[data-theme="dark"] .empty-note { background:#1a201a; border-color:#30392e; color:#eef2e8; }
+:root[data-theme="dark"] .home-stats span, :root[data-theme="dark"] .shift-card span, :root[data-theme="dark"] .report-list-controls label { color:#abb5a8; }
+:root[data-theme="dark"] .report-month-picker button { background:#252d22; border-color:#414e37; color:#e2edcf; }
 :root[data-theme="dark"] .report-list-controls h2 { color:#f1f4ec; }
 :root[data-theme="dark"] .reports-dashboard span { color:#abb5a8; }
 :root[data-theme="dark"] .reports-dashboard strong { color:#f1f4ec; }

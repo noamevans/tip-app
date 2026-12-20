@@ -14,11 +14,6 @@ const getYesterday = () => {
   d.setDate(d.getDate() - 1);
   return d.toISOString().slice(0, 10);
 };
-const localDateValue = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const getCurrentMonthRange = () => {
-  const now = new Date();
-  return { from: localDateValue(new Date(now.getFullYear(), now.getMonth(), 1)), to: localDateValue(now) };
-};
 
 function App() {
   // ── Auth state ─────────────────────────────────────────────
@@ -78,8 +73,7 @@ function App() {
   const [workerHistory, setWorkerHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(null);
-  const [reportFrom, setReportFrom] = useState(() => getCurrentMonthRange().from);
-  const [reportTo, setReportTo] = useState(() => getCurrentMonthRange().to);
+  const [reportMonth, setReportMonth] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1); });
   const [reportOrder, setReportOrder] = useState("newest");
   const [editingShiftId, setEditingShiftId] = useState(null);
 
@@ -305,8 +299,9 @@ function App() {
   const themeToggle = <button className="theme-toggle" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "מעבר למצב בהיר" : "מעבר למצב כהה"} title={theme === "dark" ? "מצב בהיר" : "מצב כהה"}>{theme === "dark" ? "☀️" : "🌙"}</button>;
 
   if (page === "home" || page === "reports") {
+    const reportMonthKey = `${reportMonth.getFullYear()}-${String(reportMonth.getMonth() + 1).padStart(2, "0")}`;
     const shownShifts = page === "home" ? monthShifts : workerHistory
-      .filter((shift) => shift.shift_date >= reportFrom && shift.shift_date <= reportTo)
+      .filter((shift) => shift.shift_date?.slice(0, 7) === reportMonthKey)
       .slice().sort((a, b) => reportOrder === "newest" ? b.shift_date.localeCompare(a.shift_date) : a.shift_date.localeCompare(b.shift_date));
     const reportHours = shownShifts.reduce((sum, shift) => sum + (Number(shift.hours) || 0), 0);
     const reportPaid = shownShifts.reduce((sum, shift) => sum + (Number(shift.total_paid) || 0), 0);
@@ -329,11 +324,8 @@ function App() {
               <article><span>שעות עבודה</span><strong>{Math.ceil(reportHours).toLocaleString("he-IL")}</strong></article>
               <article><span>סה״כ שולם</span><strong><span className="report-number-currency">₪</span>{Math.round(reportPaid).toLocaleString("he-IL")}</strong></article>
             </div>
-            <div className="report-date-filters">
-              <label>מתאריך<input type="date" value={reportFrom} onChange={(event) => setReportFrom(event.target.value)} /></label>
-              <label>עד תאריך<input type="date" value={reportTo} onChange={(event) => setReportTo(event.target.value)} /></label>
-            </div>
-            <section className="report-list-controls"><h2>סידור הרשימה</h2><div><label>סדר המשמרות<select value={reportOrder} onChange={(event) => setReportOrder(event.target.value)}><option value="newest">החדשות קודם</option><option value="oldest">הישנות קודם</option></select></label><button className="clear-filters" onClick={() => { const range = getCurrentMonthRange(); setReportFrom(range.from); setReportTo(range.to); setReportOrder("newest"); }}>איפוס</button></div></section>
+            <div className="report-month-picker"><button aria-label="חודש קודם" onClick={() => setReportMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button><strong>{reportMonth.toLocaleDateString("he-IL", { month: "long", year: "numeric" })}</strong><button aria-label="חודש הבא" onClick={() => setReportMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button></div>
+            <section className="report-list-controls"><h2>סידור הרשימה</h2><div><label>סדר המשמרות<select value={reportOrder} onChange={(event) => setReportOrder(event.target.value)}><option value="newest">החדשות קודם</option><option value="oldest">הישנות קודם</option></select></label><button className="clear-filters" onClick={() => { const now = new Date(); setReportMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setReportOrder("newest"); }}>איפוס</button></div></section>
             {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Math.round(Number(shift.rate || 0)).toLocaleString("he-IL")} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Math.round(Number(shift.total_paid || 0)).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין דוחות בטווח התאריכים הזה.</p>}
           </section>
         </>}
