@@ -406,7 +406,7 @@ function App() {
           />
         </div>
 
-        <button className="calculate-button" onClick={handlePreview} disabled={previewing}>
+        <button className="calculate-button" style={styles.button} onClick={handlePreview} disabled={previewing}>
           {previewing ? "מחשב…" : "חשב טיפים"}
         </button>
       </div>
@@ -429,7 +429,7 @@ function App() {
               placeholder="0"
             />
 
-            <button className="calculate-button" onClick={saveWorker}>
+            <button className="calculate-button" style={styles.button} onClick={saveWorker}>
               שמור
             </button>
 
