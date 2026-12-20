@@ -72,6 +72,9 @@ function App() {
   const [workerHistory, setWorkerHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(null);
+  const [reportFrom, setReportFrom] = useState("");
+  const [reportTo, setReportTo] = useState("");
+  const [reportOrder, setReportOrder] = useState("newest");
   const [editingShiftId, setEditingShiftId] = useState(null);
 
   const isManager = profile?.role === "manager";
@@ -290,7 +293,9 @@ function App() {
   );
 
   if (page === "home" || page === "reports") {
-    const shownShifts = page === "home" ? monthShifts : workerHistory;
+    const shownShifts = page === "home" ? monthShifts : workerHistory
+      .filter((shift) => (!reportFrom || shift.shift_date >= reportFrom) && (!reportTo || shift.shift_date <= reportTo))
+      .slice().sort((a, b) => reportOrder === "newest" ? b.shift_date.localeCompare(a.shift_date) : a.shift_date.localeCompare(b.shift_date));
     return <div className="app-shell">
       <header className="app-topbar"><strong>מחשבון טיפים</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header>
       <main className="app-content">
@@ -302,7 +307,8 @@ function App() {
           </section>
         </> : <>
           <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => setPage("createDoc")}>דוח לענת</button></div></section>
-          {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין עדיין דוחות שמורים.</p>}
+          <div className="report-filters"><label>מתאריך<input type="date" value={reportFrom} onChange={(event) => setReportFrom(event.target.value)} /></label><label>עד תאריך<input type="date" value={reportTo} onChange={(event) => setReportTo(event.target.value)} /></label><label>סדר<select value={reportOrder} onChange={(event) => setReportOrder(event.target.value)}><option value="newest">החדשות קודם</option><option value="oldest">הישנות קודם</option></select></label></div>
+          {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{new Date(`${shift.shift_date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" })}</strong><span>{Number(shift.hours || 0).toFixed(2)} שעות · ₪{Number(shift.rate || 0).toFixed(2)} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Number(shift.total_paid || 0).toLocaleString("he-IL")}`}</b></article>)}</div> : <p className="empty-note">אין דוחות בטווח התאריכים הזה.</p>}
         </>}
       </main>{nav}<SpeedInsights />
     </div>;
