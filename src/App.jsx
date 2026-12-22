@@ -13,7 +13,7 @@ const ManageWorkers = lazy(() => import("./ManageWorkers"));
 const getYesterday = () => {
   const d = new Date();
   d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
 function App() {
@@ -340,8 +340,7 @@ function App() {
   if (page === "home" || page === "reports") {
     const reportMonthKey = `${reportMonth.getFullYear()}-${String(reportMonth.getMonth() + 1).padStart(2, "0")}`;
     const collectedList = collectedByWorker[profile.worker_id] || [];
-    const handleShiftTap = (collectKey) => {
-      const now = Date.now();
+    const handleShiftTap = (collectKey, now) => {
       const last = lastShiftTap.current;
       if (last.key === collectKey && now - last.time < 400) {
         lastShiftTap.current = { key: null, time: 0 };
@@ -368,7 +367,7 @@ function App() {
           <section className="welcome-block"><p className="eyebrow">שלום,</p><h1>{displayName}</h1><p>המשמרות והטיפים שלך החודש</p></section>
           <div className="home-stats"><article><span>משמרות החודש</span><strong>{monthShifts.length}</strong></article><article><span>סך הטיפים</span><strong>₪{Math.round(monthTips).toLocaleString("he-IL")}</strong></article></div>
           <section className="shift-section"><div className="section-heading"><h2>משמרות החודש</h2><button onClick={() => goTo("reports")}>כל הדוחות</button></div><p className="collect-hint">הקישו פעמיים על משמרת כדי לסמן שלקחתם את הכסף</p>
-            {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => { const shiftMeta = shifts.find((item) => item.shift_date === shift.shift_date); const date = new Date(`${shift.shift_date}T12:00:00`); const period = shift.period || shiftMeta?.period; const collectKey = `${shift.shift_date}:${period || ""}:${shift.kind || ""}`; const collected = collectedList.includes(collectKey); return <article className={`shift-card collectable ${collected ? "collected" : ""}`} key={`${shift.shift_date}-${index}`} onClick={() => handleShiftTap(collectKey)} aria-pressed={collected} title="הקישו פעמיים כדי לסמן שהכסף נלקח"><div><strong>{date.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</strong><span>{period === "evening" ? "משמרת ערב" : period === "morning" ? "משמרת בוקר" : "משמרת"} · {Number(shift.hours || 0).toFixed(2)} שעות · ₪{Math.round(Number(shift.rate || 0)).toLocaleString("he-IL")} לשעה</span></div><b>{collected && <i className="collected-mark" aria-label="נלקח">✓</i>}{shift.kind === "internship" ? "התלמדות" : `₪${Math.round(Number(shift.total_paid || 0)).toLocaleString("he-IL")}`}</b></article>; })}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
+            {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => { const shiftMeta = shifts.find((item) => item.shift_date === shift.shift_date); const date = new Date(`${shift.shift_date}T12:00:00`); const period = shift.period || shiftMeta?.period; const collectKey = shift.shift_id ?? shift.id ?? `${shift.shift_date}:${shift.kind || "shift"}:${shownShifts.slice(0, index).filter((other) => other.shift_date === shift.shift_date && other.kind === shift.kind).length}`; const collected = collectedList.includes(collectKey); return <article className={`shift-card collectable ${collected ? "collected" : ""}`} key={`${shift.shift_date}-${index}`} onClick={(e) => handleShiftTap(collectKey, e.timeStamp)} aria-pressed={collected} title="הקישו פעמיים כדי לסמן שהכסף נלקח"><div><strong>{date.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</strong><span>{period === "evening" ? "משמרת ערב" : period === "morning" ? "משמרת בוקר" : "משמרת"} · {Number(shift.hours || 0).toFixed(2)} שעות · ₪{Math.round(Number(shift.rate || 0)).toLocaleString("he-IL")} לשעה</span></div><b>{collected && <i className="collected-mark" aria-label="נלקח">✓</i>}{shift.kind === "internship" ? "התלמדות" : `₪${Math.round(Number(shift.total_paid || 0)).toLocaleString("he-IL")}`}</b></article>; })}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
           </section>
         </> : <>
           <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => goTo("createDoc")}>דוח להדר</button></div></section>

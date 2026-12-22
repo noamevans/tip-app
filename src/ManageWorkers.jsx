@@ -105,7 +105,7 @@ function ManageWorkers({ onBack, workers, setWorkers, profile, onDirtyChange }) 
     const w = workers.find((x) => x.id === editId);
     const oldRate = w?.strict_pay != null ? Number(w.strict_pay) : null;
     if (newRate === oldRate) return saveEdit(null);
-    setRateDate(new Date().toISOString().slice(0, 10));
+    setRateDate(new Date().toLocaleDateString("en-CA"));
   };
 
   // ── Internship shifts (התלמדות) ────────────────────────────
@@ -115,7 +115,7 @@ function ManageWorkers({ onBack, workers, setWorkers, profile, onDirtyChange }) 
 
   const openIntern = (w) => {
     setInternWorker(w);
-    setInternDate(new Date().toISOString().slice(0, 10));
+    setInternDate(new Date().toLocaleDateString("en-CA"));
     setInternHours("");
   };
 

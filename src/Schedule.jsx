@@ -1,22 +1,24 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase";
 
+// Local calendar date as YYYY-MM-DD (toISOString would use UTC and roll back a day after midnight in Israel).
+const localISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי"];
 const today = () => {
   const d = new Date();
   d.setDate(d.getDate() - d.getDay());
-  return d.toISOString().slice(0, 10);
+  return localISO(d);
 };
 const nextWeek = () => dateAdd(today(), 7);
 const shiftKey = (date, period) => `${date}:${period}`;
-const dateAdd = (date, n) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const dateAdd = (date, n) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + n); return localISO(d); };
 const PRESETS = {
   morning: [["bartender", "11:00"], ["waiter", "11:00"], ["waiter", "11:30"], ["waiter", "12:00"], ["waiter", "12:15"]],
   evening: [["bartender", "17:00"], ["bartender", "19:00"], ["waiter", "17:00"], ["waiter", "17:00"], ["waiter", "17:30"], ["waiter", "18:00"]],
 };
 const newShift = (date, period) => ({ date, period, slots: PRESETS[period].map(([role, time]) => ({ role, time, workerId: "" })) });
 
-const todayDate = () => new Date().toISOString().slice(0, 10);
+const todayDate = () => localISO(new Date());
 const ROLE_LABELS = { bartender: "ברמן/ית", waiter: "מלצר/ית", runner: "ראנר", intern: "מתלמד/ת" };
 const dayLabel = (date) => new Date(`${date}T12:00:00`).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" });
 const fitsLimits = (item, time) => (!item.from || time >= item.from) && (!item.until || time < item.until);
