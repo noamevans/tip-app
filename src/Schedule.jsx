@@ -5,9 +5,9 @@ const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי"];
 const today = () => {
   const d = new Date();
   d.setDate(d.getDate() - d.getDay());
-  d.setDate(d.getDate() + 7);
   return d.toISOString().slice(0, 10);
 };
+const nextWeek = () => dateAdd(today(), 7);
 const shiftKey = (date, period) => `${date}:${period}`;
 const dateAdd = (date, n) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const PRESETS = {
@@ -16,7 +16,7 @@ const PRESETS = {
 };
 const newShift = (date, period) => ({ date, period, slots: PRESETS[period].map(([role, time]) => ({ role, time, workerId: "" })) });
 
-export default function Schedule({ workers = [], isManager, workerId, onBack }) {
+export default function Schedule({ workers = [], isManager, workerId }) {
   const [weekStart, setWeekStart] = useState(today);
   const [availability, setAvailability] = useState({});
   const [schedule, setSchedule] = useState({});
@@ -35,6 +35,7 @@ export default function Schedule({ workers = [], isManager, workerId, onBack }) 
   const [availabilityUntil, setAvailabilityUntil] = useState("");
   const [availabilitySubmitted, setAvailabilitySubmitted] = useState(false);
   const [editingAvailabilityPage, setEditingAvailabilityPage] = useState(false);
+  const [returnWeekStart, setReturnWeekStart] = useState(null);
   const days = useMemo(() => DAYS.map((name, i) => ({ name, date: dateAdd(weekStart, i) })), [weekStart]);
   const key = (date, period) => shiftKey(date, period);
   const ensureShift = (date, period) => schedule[key(date, period)] || newShift(date, period);
@@ -92,7 +93,7 @@ export default function Schedule({ workers = [], isManager, workerId, onBack }) 
     setSaving(true); setError("");
     const { error: submitError } = await supabase.from("schedule_availability").upsert(rows, { onConflict: "worker_id,shift_date,period" });
     if (submitError) setError(submitError.message);
-    else { setAvailabilitySubmitted(true); setEditingAvailabilityPage(false); }
+    else { setAvailabilitySubmitted(true); setEditingAvailabilityPage(false); setWeekStart(returnWeekStart || today()); }
     setSaving(false);
   };
   const resetAvailability = async () => {
@@ -143,7 +144,7 @@ export default function Schedule({ workers = [], isManager, workerId, onBack }) 
   const workerName = (id) => workers.find((w) => w.id === id)?.full_name || "בחר עובד";
 
   return <main className="schedule-page">
-    <header className="schedule-heading"><div><p className="eyebrow">{editingAvailabilityPage ? "הגשת זמינות" : "תכנון שבועי"}</p><h1>{editingAvailabilityPage ? "בחירת משמרות" : "סידור עבודה"}</h1></div><div className="schedule-head-actions">{workerId && !editingAvailabilityPage && <button className="schedule-submit" onClick={() => { setAvailabilitySubmitted(false); setEditingAvailabilityPage(true); }}>הגש משמרות</button>}{editingAvailabilityPage && <button className="schedule-submit" disabled={saving} onClick={submitAvailability}>{saving ? "שולח…" : "שמור והגש"}</button>}{isManager && !workerId && <button className="schedule-submit" disabled={saving} onClick={() => saveSchedule(true)}>{saving ? "שולח…" : "הגש משמרות"}</button>}<button className="schedule-return" onClick={() => editingAvailabilityPage ? setEditingAvailabilityPage(false) : onBack()}>{editingAvailabilityPage ? "חזרה לסידור" : "חזרה"}</button><div className="schedule-week"><button onClick={() => { setAvailabilitySubmitted(false); setWeekStart(dateAdd(weekStart, -7)); }} aria-label="שבוע קודם">‹</button><strong>{new Date(`${weekStart}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short" })} — {new Date(`${dateAdd(weekStart, DAYS.length - 1)}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" })}</strong><button onClick={() => { setAvailabilitySubmitted(false); setWeekStart(dateAdd(weekStart, 7)); }} aria-label="שבוע הבא">›</button></div></div></header>
+    <header className="schedule-heading"><div><p className="eyebrow">{editingAvailabilityPage ? "הגשת זמינות" : "תכנון שבועי"}</p><h1>{editingAvailabilityPage ? "בחירת משמרות" : "סידור עבודה"}</h1></div><div className="schedule-head-actions">{workerId && !editingAvailabilityPage && <button className="schedule-submit" onClick={() => { setAvailabilitySubmitted(false); setReturnWeekStart(weekStart); setWeekStart(nextWeek()); setEditingAvailabilityPage(true); }}>הגש משמרות</button>}{editingAvailabilityPage && <button className="schedule-submit" disabled={saving} onClick={submitAvailability}>{saving ? "שולח…" : "שמור והגש"}</button>}{isManager && !workerId && <button className="schedule-submit" disabled={saving} onClick={() => saveSchedule(true)}>{saving ? "שולח…" : "הגש משמרות"}</button>}{editingAvailabilityPage && <button className="schedule-return" onClick={() => { setEditingAvailabilityPage(false); setWeekStart(returnWeekStart || today()); }}>חזרה לסידור</button>}<div className="schedule-week"><button onClick={() => { setAvailabilitySubmitted(false); setWeekStart(dateAdd(weekStart, -7)); }} aria-label="שבוע קודם">‹</button><strong>{new Date(`${weekStart}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short" })} — {new Date(`${dateAdd(weekStart, DAYS.length - 1)}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" })}</strong><button onClick={() => { setAvailabilitySubmitted(false); setWeekStart(dateAdd(weekStart, 7)); }} aria-label="שבוע הבא">›</button></div></div></header>
     {workerId && editingAvailabilityPage && <section className="availability-panel"><h2>הזמינות שלי</h2><p>בחרו משמרת כדי להגדיר זמינות או שעות מוגבלות.</p><div className="availability-week">{days.map((day) => <section className="availability-day" key={day.date}><strong>{day.name}<small>{new Date(`${day.date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })}</small></strong>{["morning", "evening"].map((period) => { const item = availability[`${workerId}:${key(day.date,period)}`]; return <button className={`availability-shift ${item?.status || "unset"}`} key={period} onClick={() => { setEditingAvailability({ date: day.date, period }); setAvailabilityStatus(item?.status || "available"); setAvailabilityFrom(item?.from || ""); setAvailabilityUntil(item?.until || ""); }}><b>{period === "morning" ? "בוקר" : "ערב"}</b><small>{item ? item.status === "unavailable" ? "לא זמין/ה" : item.from || item.until ? `${item.from || "—"}–${item.until || "—"}` : "זמין/ה" : "הגדרת זמינות +"}</small></button>; })}</section>)}</div></section>}
     {error && <p className="schedule-error" role="alert">{error}</p>}
     {availabilitySubmitted && <p className="schedule-submitted" role="status">המשמרות הוגשו בהצלחה</p>}
