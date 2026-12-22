@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { createWorker, updateWorker, deleteWorker, getPendingUsers, approveUser, addInternship } from "./api";
 import { supabase } from "./supabase";
 
-function ManageWorkers({ onBack, workers, setWorkers, profile }) {
+function ManageWorkers({ onBack, workers, setWorkers, profile, onDirtyChange }) {
   const isManager = profile?.role === 'manager'
 
   // ── Pending approvals (manager only) ──────────────────────
@@ -64,6 +64,7 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
   };
 
   const openEdit = (w) => {
+    if (editId !== w.id && !confirmDiscardEdit()) return;
     setEditId(w.id);
     setEditName(w.full_name);
     setEditRate(w.strict_pay != null ? String(w.strict_pay) : "");
@@ -130,7 +131,21 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
     }
   };
 
+  const editingWorker = workers.find((w) => w.id === editId);
+  const editChanged = !!editingWorker && (
+    editName !== editingWorker.full_name
+    || editRate !== (editingWorker.strict_pay != null ? String(editingWorker.strict_pay) : "")
+    || editRole !== (editingWorker.job_role || "waiter")
+    || editIntern !== (editingWorker.is_intern !== false)
+  );
+  const dirty = editChanged || newName.trim() !== "" || newRate !== "" || internWorker != null;
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+  const confirmDiscardEdit = () => !editChanged || window.confirm("יש שינויים שלא נשמרו בעריכת העובד/ת. להמשיך בלי לשמור?");
+
   const handleDelete = async (id) => {
+    const name = workers.find((w) => w.id === id)?.full_name || "העובד/ת";
+    if (!window.confirm(`למחוק את ${name}? אי אפשר לבטל את הפעולה.`)) return;
     setSaving(true);
     try {
       await deleteWorker(id);

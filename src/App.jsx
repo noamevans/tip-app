@@ -46,6 +46,17 @@ function App() {
 
   // ── App state ──────────────────────────────────────────────
   const [page, setPage] = useState("home");
+  // Set by editable screens (schedule, staff management) while they hold unsaved edits.
+  const [unsaved, setUnsaved] = useState(false);
+  const confirmLeave = () => !unsaved || window.confirm("יש שינויים שלא נשמרו. לצאת בלי לשמור?");
+  const goTo = (next) => { if (!confirmLeave()) return; setUnsaved(false); setPage(next); };
+  const signOut = () => { if (!confirmLeave()) return; setUnsaved(false); supabase.auth.signOut(); };
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
   const [theme, setTheme] = useState(() => localStorage.getItem("tip-app-theme") || "light");
   const [reportMonth, setReportMonth] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1); });
 
@@ -251,7 +262,7 @@ function App() {
           onSave={handleSave}
           saving={saving}
           saved={saved}
-          onBack={() => setPage("home")}
+          onBack={() => goTo("home")}
         />
         <SpeedInsights />
       </>
@@ -263,7 +274,7 @@ function App() {
       <>
         <Suspense fallback={null}>
           <CreateDoc
-            onBack={() => setPage("home")}
+            onBack={() => goTo("home")}
             workers={workers}
             workersLoading={workersLoading}
             profile={profile}
@@ -279,10 +290,11 @@ function App() {
       <>
         <Suspense fallback={null}>
           <ManageWorkers
-            onBack={() => setPage("home")}
+            onBack={() => goTo("home")}
             workers={workers}
             setWorkers={setWorkers}
             profile={profile}
+            onDirtyChange={setUnsaved}
           />
         </Suspense>
         <SpeedInsights />
@@ -291,7 +303,7 @@ function App() {
   }
 
   if (page === "schedule") {
-    return <><div className="app-shell"><header className="app-topbar"><strong>המחתרת התאילנדית</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header><Schedule workers={workers} isManager={isManager} workerId={profile.worker_id} /><nav className="bottom-nav" aria-label="ניווט ראשי"><button onClick={() => setPage("calculator")}><span>₪</span>חישוב טיפים</button><button onClick={() => setPage("home")}><span>⌂</span>בית</button><button onClick={() => setPage("reports")}><span>▤</span>דוחות</button><button className="active" aria-current="page"><span>▦</span>סידור</button></nav></div><SpeedInsights /></>;
+    return <><div className="app-shell"><header className="app-topbar"><strong>המחתרת התאילנדית</strong><button className="signout" onClick={signOut}>התנתק</button></header><Schedule workers={workers} isManager={isManager} workerId={profile.worker_id} onDirtyChange={setUnsaved} /><nav className="bottom-nav" aria-label="ניווט ראשי"><button onClick={() => goTo("calculator")}><span>₪</span>חישוב טיפים</button><button onClick={() => goTo("home")}><span>⌂</span>בית</button><button onClick={() => goTo("reports")}><span>▤</span>דוחות</button><button className="active" aria-current="page"><span>▦</span>סידור</button></nav></div><SpeedInsights /></>;
   }
 
   const displayName = session.user.user_metadata?.full_name
@@ -304,10 +316,10 @@ function App() {
   const monthTips = monthShifts.reduce((sum, shift) => sum + (Number(shift.total_paid) || 0), 0);
   const nav = (
     <nav className="bottom-nav" aria-label="ניווט ראשי">
-      <button className={page === "calculator" ? "active" : ""} onClick={() => setPage("calculator")} aria-current={page === "calculator" ? "page" : undefined}><span>₪</span>חישוב טיפים</button>
-      <button className={page === "home" ? "active" : ""} onClick={() => setPage("home")} aria-current={page === "home" ? "page" : undefined}><span>⌂</span>בית</button>
-      <button className={page === "reports" ? "active" : ""} onClick={() => setPage("reports")} aria-current={page === "reports" ? "page" : undefined}><span>▤</span>דוחות</button>
-      <button className={page === "schedule" ? "active" : ""} onClick={() => setPage("schedule")} aria-current={page === "schedule" ? "page" : undefined}><span>▦</span>סידור</button>
+      <button className={page === "calculator" ? "active" : ""} onClick={() => goTo("calculator")} aria-current={page === "calculator" ? "page" : undefined}><span>₪</span>חישוב טיפים</button>
+      <button className={page === "home" ? "active" : ""} onClick={() => goTo("home")} aria-current={page === "home" ? "page" : undefined}><span>⌂</span>בית</button>
+      <button className={page === "reports" ? "active" : ""} onClick={() => goTo("reports")} aria-current={page === "reports" ? "page" : undefined}><span>▤</span>דוחות</button>
+      <button className={page === "schedule" ? "active" : ""} onClick={() => goTo("schedule")} aria-current={page === "schedule" ? "page" : undefined}><span>▦</span>סידור</button>
     </nav>
   );
   const themeToggle = <button className="theme-toggle" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "מעבר למצב בהיר" : "מעבר למצב כהה"} title={theme === "dark" ? "מצב בהיר" : "מצב כהה"}>{theme === "dark" ? "☀️" : "🌙"}</button>;
@@ -323,16 +335,16 @@ function App() {
     const paidHours = shownShifts.filter((shift) => shift.kind !== "internship").reduce((sum, shift) => sum + (Number(shift.hours) || 0), 0);
     const reportAverageRate = paidHours ? reportPaid / paidHours : 0;
     return <div className="app-shell">
-      <header className="app-topbar"><strong>המחתרת התאילנדית</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></div></header>
+      <header className="app-topbar"><strong>המחתרת התאילנדית</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={signOut}>התנתק</button></div></header>
       <main className="app-content">
         {page === "home" ? <>
           <section className="welcome-block"><p className="eyebrow">שלום,</p><h1>{displayName}</h1><p>המשמרות והטיפים שלך החודש</p></section>
           <div className="home-stats"><article><span>משמרות החודש</span><strong>{monthShifts.length}</strong></article><article><span>סך הטיפים</span><strong>₪{Math.round(monthTips).toLocaleString("he-IL")}</strong></article></div>
-          <section className="shift-section"><div className="section-heading"><h2>משמרות החודש</h2><button onClick={() => setPage("reports")}>כל הדוחות</button></div>
+          <section className="shift-section"><div className="section-heading"><h2>משמרות החודש</h2><button onClick={() => goTo("reports")}>כל הדוחות</button></div>
             {historyLoading ? <p className="empty-note">טוען נתונים…</p> : historyError ? <p className="empty-note">{historyError}</p> : !profile.worker_id ? <p className="empty-note">לא נמצא עובד מקושר לחשבון הזה.</p> : shownShifts.length ? <div className="shift-list">{shownShifts.map((shift, index) => { const shiftMeta = shifts.find((item) => item.shift_date === shift.shift_date); const date = new Date(`${shift.shift_date}T12:00:00`); const period = shift.period || shiftMeta?.period; return <article className="shift-card" key={`${shift.shift_date}-${index}`}><div><strong>{date.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</strong><span>{period === "evening" ? "משמרת ערב" : period === "morning" ? "משמרת בוקר" : "משמרת"} · {Number(shift.hours || 0).toFixed(2)} שעות · ₪{Math.round(Number(shift.rate || 0)).toLocaleString("he-IL")} לשעה</span></div><b>{shift.kind === "internship" ? "התלמדות" : `₪${Math.round(Number(shift.total_paid || 0)).toLocaleString("he-IL")}`}</b></article>; })}</div> : <p className="empty-note">אין עדיין משמרות החודש.</p>}
           </section>
         </> : <>
-          <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => setPage("createDoc")}>דוח להדר</button></div></section>
+          <section className="welcome-block"><p className="eyebrow">היסטוריה</p><div className="reports-heading"><div><h1>דוחות משמרות</h1><p>המשמרות שנשמרו במערכת</p></div><button className="report-action" onClick={() => goTo("createDoc")}>דוח להדר</button></div></section>
           <section className="reports-panel">
             <div className="report-month-picker"><button aria-label="חודש קודם" onClick={() => setReportMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button><strong>{reportMonth.toLocaleDateString("he-IL", { month: "long", year: "numeric" })}</strong><button aria-label="חודש הבא" onClick={() => setReportMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button></div>
             <div className="reports-dashboard">
@@ -349,14 +361,14 @@ function App() {
 
   return (
     <div className="app-shell calculator-shell">
-      <header className="app-topbar"><strong>המחתרת התאילנדית</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></div></header>
+      <header className="app-topbar"><strong>המחתרת התאילנדית</strong><div className="topbar-actions">{themeToggle}<button className="signout" onClick={signOut}>התנתק</button></div></header>
       <div className="calculation-card" style={styles.card}>
 
         {/* HEADER */}
         <div className="calculation-header" style={styles.header}>
           <div><p className="eyebrow">משמרת חדשה</p><h1 style={styles.title}>חישוב טיפים</h1></div>
 
-          {isManager && <button style={styles.pencilChip} onClick={() => setPage("manageWorkers")} aria-label="ניהול עובדים">ניהול צוות</button>}
+          {isManager && <button style={styles.pencilChip} onClick={() => goTo("manageWorkers")} aria-label="ניהול עובדים">ניהול צוות</button>}
         </div>
 
         {/* SHIFT */}
@@ -391,7 +403,7 @@ function App() {
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
             <label style={{ ...styles.label, marginBottom: 0 }}>צוות:</label>
             {isManager && (
-              <button style={styles.pencilChip} onClick={() => setPage("manageWorkers")}>✏️</button>
+              <button style={styles.pencilChip} onClick={() => goTo("manageWorkers")}>✏️</button>
             )}
           </div>
 
