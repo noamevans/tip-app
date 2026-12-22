@@ -11,8 +11,8 @@ const nextWeek = () => dateAdd(today(), 7);
 const shiftKey = (date, period) => `${date}:${period}`;
 const dateAdd = (date, n) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const PRESETS = {
-  morning: [["bartender", "11:00"], ["waiter", "11:00"], ["waiter", "11:30"], ["waiter", "12:00"], ["waiter", "12:30"]],
-  evening: [["bartender", "17:00"], ["bartender", "19:00"], ["waiter", "17:00"], ["waiter", "17:00"], ["waiter", "18:00"], ["waiter", "18:30"]],
+  morning: [["bartender", "11:00"], ["waiter", "11:00"], ["waiter", "11:30"], ["waiter", "12:00"], ["waiter", "12:15"]],
+  evening: [["bartender", "17:00"], ["bartender", "19:00"], ["waiter", "17:00"], ["waiter", "17:00"], ["waiter", "17:30"], ["waiter", "18:00"]],
 };
 const newShift = (date, period) => ({ date, period, slots: PRESETS[period].map(([role, time]) => ({ role, time, workerId: "" })) });
 
