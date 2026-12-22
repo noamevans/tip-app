@@ -11,6 +11,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="המחתרת התאילנדית" />
+    <script>
+      // Apply the saved theme before first paint so the status bar matches immediately.
+      try { if (localStorage.getItem("tip-app-theme") === "dark") { document.documentElement.dataset.theme = "dark"; document.querySelector('meta[name="theme-color"]').content = "#151a15"; document.querySelector('meta[name="color-scheme"]').content = "dark"; } } catch (e) {}
+    </script>
     <title>המחתרת התאילנדית</title>
   </head>
   <body>

@@ -81,6 +81,9 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // Phone status bar (time, battery) follows theme-color / color-scheme.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#151a15" : "#f7f7f5");
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", theme === "dark" ? "dark" : "light");
     localStorage.setItem("tip-app-theme", theme);
   }, [theme]);
 
