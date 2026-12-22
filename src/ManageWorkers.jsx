@@ -202,7 +202,7 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
                   disabled={saving}
                 />
                 <select value={editRole} onChange={(e) => setEditRole(e.target.value)} style={{ ...styles.input, flex: 1 }} disabled={saving} aria-label="תפקיד">
-                  <option value="waiter">מלצר/ית</option><option value="bartender">ברמן/ית</option>
+                  <option value="waiter">מלצר/ית</option><option value="bartender">ברמן/ית</option><option value="manager">מנהל/ת</option>
                 </select>
                 <label style={styles.internToggle}><input type="checkbox" checked={editIntern} onChange={(e) => setEditIntern(e.target.checked)} disabled={saving} /> מתלמד/ת</label>
                 <input
@@ -224,7 +224,7 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
               <div key={w.id} style={styles.row}>
                 <div style={styles.workerInfo}>
                   <span style={styles.name}>{w.full_name}</span>
-                  <span style={styles.rate}>{w.job_role === "bartender" ? "ברמן/ית" : "מלצר/ית"}{w.is_intern ? " · מתלמד/ת" : ""}</span>
+                  <span style={styles.rate}>{w.job_role === "bartender" ? "ברמן/ית" : w.job_role === "manager" ? "מנהל/ת" : "מלצר/ית"}{w.is_intern ? " · מתלמד/ת" : ""}</span>
                   <span style={styles.rate}>
                     {w.strict_pay != null ? `₪${w.strict_pay}/ש` : "יחסי"}
                   </span>
@@ -257,7 +257,7 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
               disabled={saving}
             />
             <select value={newRole} onChange={(e) => setNewRole(e.target.value)} style={{ ...styles.input, flex: 1 }} disabled={saving} aria-label="תפקיד עובד">
-              <option value="waiter">מלצר/ית</option><option value="bartender">ברמן/ית</option>
+              <option value="waiter">מלצר/ית</option><option value="bartender">ברמן/ית</option><option value="manager">מנהל/ת</option>
             </select>
             <input
               type="number"

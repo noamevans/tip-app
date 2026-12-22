@@ -288,7 +288,7 @@ function App() {
   }
 
   if (page === "schedule") {
-    return <><div className="app-shell"><header className="app-topbar"><strong>המחתרת התאילנדית</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header><Schedule workers={workers} isManager={isManager} workerId={profile.worker_id} /><button className="schedule-back" onClick={() => setPage("home")}>חזרה לבית</button></div><SpeedInsights /></>;
+    return <><div className="app-shell"><header className="app-topbar"><strong>המחתרת התאילנדית</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header><Schedule workers={workers} isManager={isManager} workerId={profile.worker_id} onBack={() => setPage("home")} /><nav className="bottom-nav" aria-label="ניווט ראשי"><button onClick={() => setPage("calculator")}><span>₪</span>חישוב טיפים</button><button onClick={() => setPage("home")}><span>⌂</span>בית</button><button onClick={() => setPage("reports")}><span>▤</span>דוחות</button><button className="active" aria-current="page"><span>▦</span>סידור</button></nav></div><SpeedInsights /></>;
   }
 
   const displayName = session.user.user_metadata?.full_name
