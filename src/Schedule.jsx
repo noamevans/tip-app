@@ -5,6 +5,7 @@ const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי"];
 const today = () => {
   const d = new Date();
   d.setDate(d.getDate() - d.getDay());
+  d.setDate(d.getDate() + 7);
   return d.toISOString().slice(0, 10);
 };
 const shiftKey = (date, period) => `${date}:${period}`;
