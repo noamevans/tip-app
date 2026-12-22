@@ -91,5 +91,5 @@ begin
   update public.schedule_handoffs set status = 'taken', to_worker_id = me, taken_at = now() where id = h.id;
 end;
 $$;
-revoke all on function public.claim_shift_handoff(uuid) from public;
+revoke all on function public.claim_shift_handoff(uuid) from public, anon;
 grant execute on function public.claim_shift_handoff(uuid) to authenticated;
