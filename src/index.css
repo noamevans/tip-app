@@ -267,3 +267,4 @@ code {
 .schedule-day,.schedule-day:last-child{border-inline-start:0;border-inline-end:1px solid #e9ece6}.schedule-day:last-child{border-inline-end:0}:root[data-theme="dark"] .schedule-day{border-inline-end-color:#30392e}.schedule-shift{padding:8px 14px}.schedule-slot{min-height:30px;padding:3px 8px;margin:2px 0;align-items:center}@media(max-width:600px){.schedule-shift{padding:8px 12px}}
 .schedule-board{grid-template-rows:auto auto auto}.schedule-day{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}.schedule-shift{align-content:start}
 .schedule-shift{display:flex;flex-direction:column}.schedule-shift .schedule-adds{margin-top:auto;padding-top:8px}
+.schedule-shift .schedule-slot.bar-start{margin-top:auto;}.schedule-shift:has(.bar-start) .schedule-adds{margin-top:0}
