@@ -368,7 +368,7 @@ function App() {
         <div className="calculation-header" style={styles.header}>
           <div><p className="eyebrow">משמרת חדשה</p><h1 style={styles.title}>חישוב טיפים</h1></div>
 
-          {isManager && <button style={styles.pencilChip} onClick={() => goTo("manageWorkers")} aria-label="ניהול עובדים">ניהול צוות</button>}
+          {isManager && <button className="manage-chip" style={styles.pencilChip} onClick={() => goTo("manageWorkers")} aria-label="ניהול עובדים">ניהול צוות</button>}
         </div>
 
         {/* SHIFT */}
@@ -403,7 +403,7 @@ function App() {
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
             <label style={{ ...styles.label, marginBottom: 0 }}>צוות:</label>
             {isManager && (
-              <button style={styles.pencilChip} onClick={() => goTo("manageWorkers")}>✏️</button>
+              <button className="manage-chip" style={styles.pencilChip} onClick={() => goTo("manageWorkers")} aria-label="ניהול צוות">✎</button>
             )}
           </div>
 
