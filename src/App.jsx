@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 import LoginScreen from "./LoginScreen";
 import PendingScreen from "./PendingScreen";
 import Reports from "./Reports";
+import Schedule from "./Schedule";
 import { getWorkers, getShifts, getShift, getWorkerReport, previewShift, createShift, updateShift } from "./api";
 
 const CreateDoc = lazy(() => import("./CreateDoc"));
@@ -86,7 +87,12 @@ function App() {
   useEffect(() => {
     if (!profile) return;
     getWorkers()
-      .then(setWorkers)
+      .then(async (rows) => {
+        const { data: roles, error } = await supabase.from("workers").select("id,job_role,is_intern");
+        if (error) throw error;
+        const roleById = new Map((roles || []).map((row) => [row.id, row]));
+        setWorkers(rows.map((worker) => ({ ...worker, ...roleById.get(worker.id) })));
+      })
       .catch((err) => setWorkersError(err.message))
       .finally(() => setWorkersLoading(false));
     getShifts()
@@ -96,8 +102,6 @@ function App() {
 
   useEffect(() => {
     if (!profile?.worker_id) return;
-    setHistoryLoading(true);
-    setHistoryError(null);
     getWorkerReport(profile.worker_id)
       .then((report) => setWorkerHistory(report.rows || []))
       .catch((err) => setHistoryError(err.message))
@@ -109,8 +113,9 @@ function App() {
     const match = shifts.find(
       (s) => s.shift_date === shiftDate && s.period === shiftType.toLowerCase()
     );
-    if (match) {
-      getShift(match.id)
+    const timer = setTimeout(() => {
+      if (match) {
+        getShift(match.id)
         .then((detail) => {
           setEditingShiftId(match.id);
           setTipAmount(String(detail.total_tip_amount));
@@ -122,11 +127,13 @@ function App() {
           })));
         })
         .catch(() => {});
-    } else {
+      } else {
       setEditingShiftId(null);
       setWorkersList([]);
       setTipAmount("");
-    }
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [shiftDate, shiftType, shifts]);
 
   const saveWorker = () => {
@@ -280,6 +287,10 @@ function App() {
     );
   }
 
+  if (page === "schedule") {
+    return <><div className="app-shell"><header className="app-topbar"><strong>המחתרת התאילנדית</strong><button className="signout" onClick={() => supabase.auth.signOut()}>התנתק</button></header><Schedule workers={workers} isManager={isManager} workerId={profile.worker_id} /><button className="schedule-back" onClick={() => setPage("home")}>חזרה לבית</button></div><SpeedInsights /></>;
+  }
+
   const displayName = session.user.user_metadata?.full_name
     || session.user.user_metadata?.name
     || session.user.email?.split("@")[0]
@@ -293,6 +304,7 @@ function App() {
       <button className={page === "calculator" ? "active" : ""} onClick={() => setPage("calculator")} aria-current={page === "calculator" ? "page" : undefined}><span>₪</span>חישוב טיפים</button>
       <button className={page === "home" ? "active" : ""} onClick={() => setPage("home")} aria-current={page === "home" ? "page" : undefined}><span>⌂</span>בית</button>
       <button className={page === "reports" ? "active" : ""} onClick={() => setPage("reports")} aria-current={page === "reports" ? "page" : undefined}><span>▤</span>דוחות</button>
+      <button className={page === "schedule" ? "active" : ""} onClick={() => setPage("schedule")} aria-current={page === "schedule" ? "page" : undefined}><span>▦</span>סידור</button>
     </nav>
   );
   const themeToggle = <button className="theme-toggle" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "מעבר למצב בהיר" : "מעבר למצב כהה"} title={theme === "dark" ? "מצב בהיר" : "מצב כהה"}>{theme === "dark" ? "☀️" : "🌙"}</button>;

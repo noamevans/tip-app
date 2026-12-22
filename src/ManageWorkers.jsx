@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { createWorker, updateWorker, deleteWorker, getPendingUsers, approveUser, addInternship } from "./api";
+import { supabase } from "./supabase";
 
 function ManageWorkers({ onBack, workers, setWorkers, profile }) {
   const isManager = profile?.role === 'manager'
@@ -31,10 +32,13 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
   // ── Worker CRUD ────────────────────────────────────────────
   const [newName, setNewName] = useState("");
   const [newRate, setNewRate] = useState("");
+  const [newRole, setNewRole] = useState("waiter");
   const [saving, setSaving] = useState(false);
   const [editId, setEditId] = useState(null);
   const [editName, setEditName] = useState("");
   const [editRate, setEditRate] = useState("");
+  const [editRole, setEditRole] = useState("waiter");
+  const [editIntern, setEditIntern] = useState(true);
   const [rateDate, setRateDate] = useState(null);
 
   const handleAdd = async () => {
@@ -42,11 +46,16 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
     setSaving(true);
     try {
       const w = await createWorker(newName.trim(), newRate !== "" ? Number(newRate) : null);
+      const roleResult = await supabase.from("workers").update({ job_role: newRole, is_intern: true }).eq("id", w.id);
+      if (roleResult.error) throw roleResult.error;
+      w.job_role = newRole;
+      w.is_intern = true;
       setWorkers((prev) =>
         [...prev, w].sort((a, b) => a.full_name.localeCompare(b.full_name))
       );
       setNewName("");
       setNewRate("");
+      setNewRole("waiter");
     } catch (err) {
       alert(err.message);
     } finally {
@@ -58,6 +67,8 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
     setEditId(w.id);
     setEditName(w.full_name);
     setEditRate(w.strict_pay != null ? String(w.strict_pay) : "");
+    setEditRole(w.job_role || "waiter");
+    setEditIntern(w.is_intern !== false);
   };
 
   const saveEdit = async (effectiveFrom) => {
@@ -69,6 +80,10 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
         editRate !== "" ? Number(editRate) : null,
         effectiveFrom
       );
+      const roleResult = await supabase.from("workers").update({ job_role: editRole, is_intern: editIntern }).eq("id", editId);
+      if (roleResult.error) throw roleResult.error;
+      updated.job_role = editRole;
+      updated.is_intern = editIntern;
       setWorkers((prev) =>
         prev.map((w) => (w.id === editId ? updated : w))
           .sort((a, b) => a.full_name.localeCompare(b.full_name))
@@ -186,6 +201,10 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
                   style={{ ...styles.input, flex: 2 }}
                   disabled={saving}
                 />
+                <select value={editRole} onChange={(e) => setEditRole(e.target.value)} style={{ ...styles.input, flex: 1 }} disabled={saving} aria-label="תפקיד">
+                  <option value="waiter">מלצר/ית</option><option value="bartender">ברמן/ית</option>
+                </select>
+                <label style={styles.internToggle}><input type="checkbox" checked={editIntern} onChange={(e) => setEditIntern(e.target.checked)} disabled={saving} /> מתלמד/ת</label>
                 <input
                   type="number"
                   value={editRate}
@@ -205,6 +224,7 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
               <div key={w.id} style={styles.row}>
                 <div style={styles.workerInfo}>
                   <span style={styles.name}>{w.full_name}</span>
+                  <span style={styles.rate}>{w.job_role === "bartender" ? "ברמן/ית" : "מלצר/ית"}{w.is_intern ? " · מתלמד/ת" : ""}</span>
                   <span style={styles.rate}>
                     {w.strict_pay != null ? `₪${w.strict_pay}/ש` : "יחסי"}
                   </span>
@@ -236,6 +256,9 @@ function ManageWorkers({ onBack, workers, setWorkers, profile }) {
               style={{ ...styles.input, flex: 2 }}
               disabled={saving}
             />
+            <select value={newRole} onChange={(e) => setNewRole(e.target.value)} style={{ ...styles.input, flex: 1 }} disabled={saving} aria-label="תפקיד עובד">
+              <option value="waiter">מלצר/ית</option><option value="bartender">ברמן/ית</option>
+            </select>
             <input
               type="number"
               value={newRate}
@@ -506,6 +529,7 @@ const styles = {
     fontSize: "14px",
     minWidth: 0,
   },
+  internToggle: { display: "flex", alignItems: "center", gap: 5, fontSize: 12, whiteSpace: "nowrap" },
   addButton: {
     width: "100%",
     padding: "12px",
