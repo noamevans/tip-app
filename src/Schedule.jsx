@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase";
 
 const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי"];
@@ -15,6 +15,32 @@ const PRESETS = {
   evening: [["bartender", "17:00"], ["bartender", "19:00"], ["waiter", "17:00"], ["waiter", "17:00"], ["waiter", "18:00"], ["waiter", "18:30"]],
 };
 const newShift = (date, period) => ({ date, period, slots: PRESETS[period].map(([role, time]) => ({ role, time, workerId: "" })) });
+
+const fitsLimits = (item, time) => (!item.from || time >= item.from) && (!item.until || time < item.until);
+const roleMatches = (worker, role) => role === "bartender" || role === "waiter" ? (worker.job_role || "waiter") === role : role === "intern" ? worker.is_intern === true : worker.job_role !== "manager";
+// Builds a draft for the week using only workers who submitted "available" for that shift (and whose from/until limits cover the slot time).
+function buildDraft(current, availability, workers, start) {
+  const next = {};
+  const load = {};
+  for (let i = 0; i < DAYS.length; i++) for (const period of ["morning", "evening"]) {
+    const date = dateAdd(start, i);
+    const existing = current[shiftKey(date, period)];
+    const baseSlots = existing?.slots.length ? existing.slots.map((slot) => ({ role: slot.role, time: slot.time, workerId: "" })) : newShift(date, period).slots;
+    const waiters = baseSlots.filter((slot) => slot.role === "waiter");
+    const presetTimes = PRESETS[period].filter(([role]) => role === "waiter").map(([, time]) => time);
+    while (waiters.length < 4) waiters.push({ role: "waiter", time: presetTimes[waiters.length] || presetTimes.at(-1), workerId: "" });
+    const slots = [...baseSlots.filter((slot) => slot.role !== "waiter"), ...waiters];
+    for (const slot of slots) {
+      const eligible = workers.filter((w) => {
+        const item = availability[`${w.id}:${shiftKey(date, period)}`];
+        return item?.status === "available" && fitsLimits(item, slot.time) && roleMatches(w, slot.role) && !slots.some((s) => s.workerId === w.id);
+      }).sort((a, b) => (load[a.id] || 0) - (load[b.id] || 0) || Math.random() - 0.5);
+      if (eligible[0]) { slot.workerId = eligible[0].id; load[eligible[0].id] = (load[eligible[0].id] || 0) + 1; }
+    }
+    next[shiftKey(date, period)] = { date, period, slots };
+  }
+  return next;
+}
 
 export default function Schedule({ workers = [], isManager, workerId }) {
   const [weekStart, setWeekStart] = useState(today);
@@ -36,11 +62,14 @@ export default function Schedule({ workers = [], isManager, workerId }) {
   const [availabilitySubmitted, setAvailabilitySubmitted] = useState(false);
   const [editingAvailabilityPage, setEditingAvailabilityPage] = useState(false);
   const [returnWeekStart, setReturnWeekStart] = useState(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const generateOnLoad = useRef(false);
+  const workersRef = useRef(workers);
+  useEffect(() => { workersRef.current = workers; }, [workers]);
   const days = useMemo(() => DAYS.map((name, i) => ({ name, date: dateAdd(weekStart, i) })), [weekStart]);
   const key = (date, period) => shiftKey(date, period);
   const ensureShift = (date, period) => schedule[key(date, period)] || newShift(date, period);
   const commitShift = (shift) => setSchedule((prev) => ({ ...prev, [key(shift.date, shift.period)]: shift }));
-  const assigned = (shift) => shift.slots.filter((slot) => slot.workerId);
   const underfilled = (shift) => shift.slots.filter((slot) => !slot.workerId).length;
   const workerShiftCounts = useMemo(() => {
     const counts = new Map(workers.map((worker) => [worker.id, new Set()]));
@@ -72,10 +101,11 @@ export default function Schedule({ workers = [], isManager, workerId }) {
           groups[k] ||= { date: row.shift_date, period: row.period, slots: [], published: row.published };
           groups[k].slots.push({ id: row.id, role: row.role, time: String(row.starts_at).slice(0, 5), workerId: row.worker_id || "" });
         }
-        setSchedule(groups);
         const a = {};
         for (const row of availabilityResult.data || []) a[`${row.worker_id}:${key(row.shift_date,row.period)}`] = { status: row.status, from: row.available_from?.slice(0,5) || "", until: row.available_until?.slice(0,5) || "" };
         setAvailability(a);
+        if (generateOnLoad.current) { generateOnLoad.current = false; setSchedule(buildDraft(groups, a, workersRef.current, start)); setDraftReady(true); }
+        else setSchedule(groups);
         setPublished((slotsResult.data || []).some((row) => row.published));
       }
       setLoading(false);
@@ -127,29 +157,16 @@ export default function Schedule({ workers = [], isManager, workerId }) {
     const rows = Object.values(schedule).flatMap((shift) => shift.slots.map((slot) => ({ shift_date: shift.date, period: shift.period, role: slot.role, starts_at: slot.time || (shift.period === "morning" ? "11:00" : "17:00"), worker_id: slot.workerId || null, published: publish })));
     if (rows.length) {
       const result = await supabase.from("schedule_slots").insert(rows);
-      if (result.error) setError(result.error.message); else setPublished(publish);
+      if (result.error) setError(result.error.message); else { setPublished(publish); setDraftReady(false); }
     } else if (!remove.error) setPublished(publish);
     setSaving(false);
   };
 
-  const generate = () => {
-    const next = { ...schedule };
-    const load = Object.fromEntries(workers.map((w) => [w.id, Object.values(schedule).flatMap(assigned).filter((s) => s.workerId === w.id).length]));
-    for (const day of days) for (const period of ["morning", "evening"]) {
-      const shift = next[key(day.date, period)] || newShift(day.date, period);
-      const baseSlots = shift.slots.length ? shift.slots.map((slot) => ({ ...slot, workerId: "" })) : newShift(day.date, period).slots;
-      const waiters = baseSlots.filter((slot) => slot.role === "waiter");
-      const presetTimes = PRESETS[period].filter(([role]) => role === "waiter").map(([, time]) => time);
-      while (waiters.length < 4) waiters.push({ role: "waiter", time: presetTimes[waiters.length] || presetTimes.at(-1), workerId: "" });
-      shift.slots = [...baseSlots.filter((slot) => slot.role !== "waiter"), ...waiters];
-      for (const slot of shift.slots) {
-        const eligible = workers.filter((w) => (slot.role === "bartender" || slot.role === "waiter" ? (w.job_role || "waiter") === slot.role : slot.role === "intern" ? w.is_intern === true : w.job_role !== "manager") && !shift.slots.some((s) => s.workerId === w.id) && availability[`${w.id}:${key(day.date, period)}`]?.status !== "unavailable");
-        eligible.sort((a, b) => (load[a.id] || 0) - (load[b.id] || 0));
-        if (eligible[0]) { slot.workerId = eligible[0].id; load[eligible[0].id] = (load[eligible[0].id] || 0) + 1; }
-      }
-      next[key(day.date, period)] = shift;
-    }
-    setSchedule(next); setPublished(false);
+  const createSchedule = () => {
+    const target = nextWeek();
+    setError("");
+    if (weekStart === target) { setSchedule(buildDraft(schedule, availability, workers, target)); setPublished(false); setDraftReady(true); return; }
+    generateOnLoad.current = true; setDraftReady(false); setWeekStart(target);
   };
   const addSlot = (date, period, role, time, worker) => { const shift = ensureShift(date, period); commitShift({ ...shift, slots: [...shift.slots, { role, time, workerId: worker || "" }] }); setAdding(null); setNewSlotWorker(""); };
   const workerName = (id) => workers.find((w) => w.id === id)?.full_name || "בחר עובד";
@@ -160,12 +177,14 @@ export default function Schedule({ workers = [], isManager, workerId }) {
   });
 
   return <main className="schedule-page">
-    <header className="schedule-heading"><div><p className="eyebrow">{editingAvailabilityPage ? "הגשת זמינות" : "תכנון שבועי"}</p><h1>{editingAvailabilityPage ? "בחירת משמרות" : "סידור עבודה"}</h1></div><div className="schedule-head-actions">{workerId && !editingAvailabilityPage && <button className="schedule-submit" onClick={() => { setAvailabilitySubmitted(false); setReturnWeekStart(weekStart); setWeekStart(nextWeek()); setEditingAvailabilityPage(true); }}>הגש משמרות</button>}{editingAvailabilityPage && <button className="schedule-submit" disabled={saving} onClick={submitAvailability}>{saving ? "שולח…" : "שמור והגש"}</button>}{isManager && !workerId && <button className="schedule-submit" disabled={saving} onClick={() => saveSchedule(true)}>{saving ? "שולח…" : "הגש משמרות"}</button>}{editingAvailabilityPage && <button className="schedule-return" onClick={() => { setEditingAvailabilityPage(false); setWeekStart(returnWeekStart || today()); }}>חזרה לסידור</button>}<div className="schedule-week"><button onClick={() => { setAvailabilitySubmitted(false); setWeekStart(dateAdd(weekStart, -7)); }} aria-label="שבוע קודם">‹</button><strong>{new Date(`${weekStart}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short" })} — {new Date(`${dateAdd(weekStart, DAYS.length - 1)}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" })}</strong><button onClick={() => { setAvailabilitySubmitted(false); setWeekStart(dateAdd(weekStart, 7)); }} aria-label="שבוע הבא">›</button></div></div></header>
+    <header className="schedule-heading"><div><p className="eyebrow">{editingAvailabilityPage ? "הגשת זמינות" : "תכנון שבועי"}</p><h1>{editingAvailabilityPage ? "בחירת משמרות" : "סידור עבודה"}</h1></div><div className="schedule-head-actions">{workerId && !editingAvailabilityPage && <button className="schedule-submit" onClick={() => { setAvailabilitySubmitted(false); setReturnWeekStart(weekStart); setWeekStart(nextWeek()); setEditingAvailabilityPage(true); }}>הגש משמרות</button>}{editingAvailabilityPage && <button className="schedule-submit" disabled={saving} onClick={submitAvailability}>{saving ? "שולח…" : "שמור והגש"}</button>}{isManager && !workerId && <button className="schedule-submit" disabled={saving} onClick={() => saveSchedule(true)}>{saving ? "שולח…" : "הגש משמרות"}</button>}{editingAvailabilityPage && <button className="schedule-return" onClick={() => { setEditingAvailabilityPage(false); setWeekStart(returnWeekStart || today()); }}>חזרה לסידור</button>}<div className="schedule-week"><button onClick={() => { setAvailabilitySubmitted(false); setDraftReady(false); setWeekStart(dateAdd(weekStart, -7)); }} aria-label="שבוע קודם">‹</button><strong>{new Date(`${weekStart}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short" })} — {new Date(`${dateAdd(weekStart, DAYS.length - 1)}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" })}</strong><button onClick={() => { setAvailabilitySubmitted(false); setDraftReady(false); setWeekStart(dateAdd(weekStart, 7)); }} aria-label="שבוע הבא">›</button></div></div></header>
     {workerId && editingAvailabilityPage && <section className="availability-panel"><h2>הזמינות שלי</h2><p>בחרו משמרת כדי להגדיר זמינות או שעות מוגבלות.</p><div className="availability-week">{days.map((day) => <section className="availability-day" key={day.date}><strong>{day.name}<small>{new Date(`${day.date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })}</small></strong>{["morning", "evening"].map((period) => { const item = availability[`${workerId}:${key(day.date,period)}`]; return <button className={`availability-shift ${item?.status || "unset"}`} key={period} onClick={() => { setEditingAvailability({ date: day.date, period }); setAvailabilityStatus(item?.status || "available"); setAvailabilityFrom(item?.from || ""); setAvailabilityUntil(item?.until || ""); }}><b>{period === "morning" ? "בוקר" : "ערב"}</b><small>{item ? item.status === "unavailable" ? "לא זמין/ה" : item.from || item.until ? `${item.from || "—"}–${item.until || "—"}` : "זמין/ה" : "הגדרת זמינות +"}</small></button>; })}</section>)}</div></section>}
     {error && <p className="schedule-error" role="alert">{error}</p>}
     {availabilitySubmitted && <p className="schedule-submitted" role="status">המשמרות הוגשו בהצלחה</p>}
-    {loading ? <p className="schedule-loading">טוען…</p> : <>{isManager && !editingAvailabilityPage && <div className="schedule-actions"><button className="schedule-primary" onClick={generate}>צור טיוטת סידור</button><button className="schedule-secondary" disabled={saving} onClick={() => saveSchedule(false)}>{saving ? "שומר…" : "שמור טיוטה"}</button><button className="schedule-secondary" disabled={saving} onClick={() => saveSchedule(true)}>{published ? "עדכן פרסום" : "פרסם לעובדים"}</button></div>}
-    {!editingAvailabilityPage && <><div className="schedule-board">{days.map((day) => <section className="schedule-day" key={day.date}><header><strong>{day.name}</strong><span>{new Date(`${day.date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })}</span></header>{["morning", "evening"].map((period) => { const shift = ensureShift(day.date, period); const openCount = underfilled(shift); return <article className="schedule-shift" key={period}><h3>{period === "morning" ? "בוקר" : "ערב"}</h3>{isManager && openCount > 0 && <small className="schedule-missing">חסרים {openCount}</small>}{[...shift.slots.map((slot, i) => ({ ...slot, sourceIndex: i }))].sort((a, b) => Number(a.role === "bartender") - Number(b.role === "bartender")).map((slot) => <button key={`${slot.role}-${slot.sourceIndex}`} className={`schedule-slot ${slot.role === "bartender" ? "bartender-slot" : ""} ${slot.workerId ? "filled" : "empty"}`} onClick={() => isManager && setActive({ date: day.date, period, index: slot.sourceIndex })}><span>{slot.role === "bartender" ? "ברמן" : slot.role === "runner" ? "ראנר" : slot.role === "intern" ? "מתלמד/ת" : "מלצר/ית"}</span><strong>{workerName(slot.workerId)}</strong><small>{slot.time}</small></button>)}{isManager && <div className="schedule-adds"><button className="schedule-add-one" onClick={() => { setAdding({ date: day.date, period }); setNewSlotRole("waiter"); setNewSlotTime(period === "morning" ? "11:00" : "17:00"); setNewSlotWorker(""); }}>+ הוסף שיבוץ</button></div>}</article>; })}</section>)}</div><section className="schedule-worker-counts"><h2>משמרות השבוע לפי עובד</h2><div className="schedule-worker-groups"><section><h3>בר</h3>{workerShiftCounts.filter(({ worker }) => worker.job_role === "bartender").map(({ worker, count }) => <article key={worker.id}><strong>{worker.full_name}</strong><span>{count} {count === 1 ? "משמרת" : "משמרות"}</span></article>)}</section><section><h3>פלור</h3>{workerShiftCounts.filter(({ worker }) => worker.job_role !== "bartender").map(({ worker, count }) => <article key={worker.id}><strong>{worker.full_name}</strong><span>{count} {count === 1 ? "משמרת" : "משמרות"}</span></article>)}</section></div></section></>}
+    {loading ? <p className="schedule-loading">טוען…</p> : <>{isManager && !editingAvailabilityPage && <div className="schedule-actions"><button className="schedule-primary" onClick={createSchedule}>צור סידור</button><button className="schedule-secondary" disabled={saving} onClick={() => saveSchedule(false)}>{saving ? "שומר…" : "שמור טיוטה"}</button><button className="schedule-secondary" disabled={saving} onClick={() => saveSchedule(true)}>{published ? "עדכן פרסום" : "פרסם לעובדים"}</button></div>}
+    {isManager && draftReady && !editingAvailabilityPage && <div className="schedule-draft-banner" role="status"><span>נוצרה טיוטה לשבוע הבא לפי הזמינות שהעובדים הגישו. אפשר לערוך ואז לשמור.</span><div><button className="schedule-primary" disabled={saving} onClick={() => saveSchedule(false)}>{saving ? "שומר…" : "שמור טיוטה"}</button><button className="schedule-secondary" disabled={saving} onClick={() => saveSchedule(true)}>שמור ופרסם</button></div></div>}
+    {!editingAvailabilityPage && !isManager && !published && <p className="schedule-unpublished">הסידור לשבוע זה עדיין לא זמין</p>}
+    {!editingAvailabilityPage && (isManager || published) && <><div className="schedule-board">{days.map((day) => <section className="schedule-day" key={day.date}><header><strong>{day.name}</strong><span>{new Date(`${day.date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })}</span></header>{["morning", "evening"].map((period) => { const shift = ensureShift(day.date, period); const openCount = underfilled(shift); return <article className="schedule-shift" key={period}><h3>{period === "morning" ? "בוקר" : "ערב"}</h3>{isManager && openCount > 0 && <small className="schedule-missing">חסרים {openCount}</small>}{[...shift.slots.map((slot, i) => ({ ...slot, sourceIndex: i }))].sort((a, b) => Number(a.role === "bartender") - Number(b.role === "bartender")).map((slot) => <button key={`${slot.role}-${slot.sourceIndex}`} className={`schedule-slot ${slot.role === "bartender" ? "bartender-slot" : ""} ${slot.workerId ? "filled" : "empty"}`} onClick={() => isManager && setActive({ date: day.date, period, index: slot.sourceIndex })}><span>{slot.role === "bartender" ? "ברמן" : slot.role === "runner" ? "ראנר" : slot.role === "intern" ? "מתלמד/ת" : "מלצר/ית"}</span><strong>{workerName(slot.workerId)}</strong><small>{slot.time}</small></button>)}{isManager && <div className="schedule-adds"><button className="schedule-add-one" onClick={() => { setAdding({ date: day.date, period }); setNewSlotRole("waiter"); setNewSlotTime(period === "morning" ? "11:00" : "17:00"); setNewSlotWorker(""); }}>+ הוסף שיבוץ</button></div>}</article>; })}</section>)}</div>{isManager && <section className="schedule-worker-counts"><h2>משמרות השבוע לפי עובד</h2><div className="schedule-worker-groups"><section><h3>בר</h3>{workerShiftCounts.filter(({ worker }) => worker.job_role === "bartender").map(({ worker, count }) => <article key={worker.id}><strong>{worker.full_name}</strong><span>{count} {count === 1 ? "משמרת" : "משמרות"}</span></article>)}</section><section><h3>פלור</h3>{workerShiftCounts.filter(({ worker }) => worker.job_role !== "bartender").map(({ worker, count }) => <article key={worker.id}><strong>{worker.full_name}</strong><span>{count} {count === 1 ? "משמרת" : "משמרות"}</span></article>)}</section></div></section>}</>}
     {editingAvailability && <div className="schedule-modal-backdrop" onClick={() => setEditingAvailability(null)}><section className="schedule-modal availability-modal" onClick={(e) => e.stopPropagation()}><h2>{days.find((day) => day.date === editingAvailability.date)?.name} · {editingAvailability.period === "morning" ? "משמרת בוקר" : "משמרת ערב"}</h2><label>זמינות<select value={availabilityStatus} onChange={(e) => setAvailabilityStatus(e.target.value)}><option value="available">זמין/ה</option><option value="unavailable">לא זמין/ה</option></select></label><p className="availability-limit-note">אפשר להוסיף טווח שעות מוגבל בתוך המשמרת</p><div className="availability-time-range"><label>מ־<input type="time" value={availabilityFrom} onChange={(e) => setAvailabilityFrom(e.target.value)} /></label><label>עד־<input type="time" value={availabilityUntil} onChange={(e) => setAvailabilityUntil(e.target.value)} /></label></div><div className="availability-modal-actions"><button className="schedule-reset" disabled={saving} onClick={resetAvailability}>איפוס</button><button className="schedule-primary" disabled={saving} onClick={saveAvailability}>{saving ? "שומר…" : "שמור זמינות"}</button></div></section></div>}
     {adding && <div className="schedule-modal-backdrop" onClick={() => setAdding(null)}><section className="schedule-modal" onClick={(e) => e.stopPropagation()}><h2>הוספת שיבוץ</h2><label>סוג משבצת<select value={newSlotRole} onChange={(e) => setNewSlotRole(e.target.value)}><option value="waiter">מלצר/ית</option><option value="bartender">ברמן/ית</option><option value="runner">ראנר</option><option value="intern">מתלמד/ת</option></select></label><label>שעת התחלה<select value={newSlotTime} onChange={(e) => setNewSlotTime(e.target.value)}>{(newSlotRole === "waiter" ? PRESETS[adding.period].filter(([role]) => role === "waiter").map(([, time]) => time) : newSlotRole === "bartender" ? PRESETS[adding.period].filter(([role]) => role === "bartender").map(([, time]) => time) : [adding.period === "morning" ? "11:00" : "17:00"]).map((time, i) => <option key={`${time}-${i}`} value={time}>{time}</option>)}</select></label><label>עובד/ת (אופציונלי)<select value={newSlotWorker} onChange={(e) => setNewSlotWorker(e.target.value)}><option value="">השאר ריק</option>{workersForRole(newSlotRole).map((w) => <option key={w.id} value={w.id}>{w.full_name}</option>)}</select></label><button className="schedule-primary" onClick={() => addSlot(adding.date, adding.period, newSlotRole, newSlotTime, newSlotWorker)}>הוסף</button></section></div>}
     {active && <div className="schedule-modal-backdrop" onClick={() => setActive(null)}><section className="schedule-modal" onClick={(e) => e.stopPropagation()}><h2>עריכת שיבוץ</h2>{(() => { const shift = ensureShift(active.date, active.period); const slot = shift.slots[active.index]; return <><label>עובד/ת<select value={slot.workerId} onChange={(e) => { const slots = [...shift.slots]; slots[active.index] = { ...slot, workerId: e.target.value }; commitShift({ ...shift, slots }); }}><option value="">לא משובץ</option>{workersForRole(slot.role).map((w) => <option key={w.id} value={w.id}>{w.full_name}{w.is_intern ? " · מתלמד/ת" : ""}</option>)}</select></label><label>שעת התחלה<input type="time" value={slot.time} onChange={(e) => { const slots = [...shift.slots]; slots[active.index] = { ...slot, time: e.target.value }; commitShift({ ...shift, slots }); }} /></label><button className="schedule-danger" onClick={() => { commitShift({ ...shift, slots: shift.slots.filter((_, i) => i !== active.index) }); setActive(null); }}>הסר משמרת</button><button onClick={() => setActive(null)}>סיום</button></>; })()}</section></div>}</>}
