@@ -46,17 +46,6 @@ function App() {
 
   // ── App state ──────────────────────────────────────────────
   const [page, setPage] = useState("home");
-  // Set by editable screens (schedule, staff management) while they hold unsaved edits.
-  const [unsaved, setUnsaved] = useState(false);
-  const confirmLeave = () => !unsaved || window.confirm("יש שינויים שלא נשמרו. לצאת בלי לשמור?");
-  const goTo = (next) => { if (!confirmLeave()) return; setUnsaved(false); setPage(next); };
-  const signOut = () => { if (!confirmLeave()) return; setUnsaved(false); supabase.auth.signOut(); };
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsaved]);
   const [theme, setTheme] = useState(() => localStorage.getItem("tip-app-theme") || "light");
   const [reportMonth, setReportMonth] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1); });
 
@@ -70,6 +59,21 @@ function App() {
 
   const [workersList, setWorkersList] = useState([]);
   const [tipAmount, setTipAmount] = useState("");
+  // Snapshot of the calculator form as last loaded or saved, to detect unsaved edits.
+  const [calcBaseline, setCalcBaseline] = useState(JSON.stringify({ workers: [], tip: "" }));
+  // Set by editable screens (schedule, staff management) while they hold unsaved edits.
+  const [unsaved, setUnsaved] = useState(false);
+  const calcDirty = (page === "calculator" || page === "reportPreview") && JSON.stringify({ workers: workersList, tip: tipAmount }) !== calcBaseline;
+  const hasUnsaved = unsaved || calcDirty;
+  const confirmLeave = () => !hasUnsaved || window.confirm("יש שינויים שלא נשמרו. לצאת בלי לשמור?");
+  const goTo = (next) => { if (!confirmLeave()) return; setUnsaved(false); setPage(next); };
+  const signOut = () => { if (!confirmLeave()) return; setUnsaved(false); supabase.auth.signOut(); };
+  useEffect(() => {
+    if (!hasUnsaved) return;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsaved]);
 
   const [editIndex, setEditIndex] = useState(null);
   const [shiftReport, setShiftReport] = useState(null);
@@ -132,19 +136,22 @@ function App() {
         getShift(match.id)
         .then((detail) => {
           setEditingShiftId(match.id);
-          setTipAmount(String(detail.total_tip_amount));
-          setWorkersList(detail.workers.map((w) => ({
+          const loadedWorkers = detail.workers.map((w) => ({
             worker_id: w.worker_id,
             name: w.full_name,
             total_hours: w.hours_worked,
             strict_pay: w.strict_pay ?? null,   // rate in force on this shift's date
-          })));
+          }));
+          setTipAmount(String(detail.total_tip_amount));
+          setWorkersList(loadedWorkers);
+          setCalcBaseline(JSON.stringify({ workers: loadedWorkers, tip: String(detail.total_tip_amount) }));
         })
         .catch(() => {});
       } else {
       setEditingShiftId(null);
       setWorkersList([]);
       setTipAmount("");
+      setCalcBaseline(JSON.stringify({ workers: [], tip: "" }));
       }
     }, 0);
     return () => clearTimeout(timer);
@@ -239,6 +246,7 @@ function App() {
       setShiftType("Morning");
       setWorkersList([]);
       setTipAmount("");
+      setCalcBaseline(JSON.stringify({ workers: [], tip: "" }));
       setShiftBody(null);
       setSaved(true);
     } catch (err) {
