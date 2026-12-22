@@ -28,6 +28,10 @@ export default function Schedule({ workers = [], isManager, workerId, onBack }) 
   const [newSlotRole, setNewSlotRole] = useState("waiter");
   const [newSlotTime, setNewSlotTime] = useState("11:00");
   const [newSlotWorker, setNewSlotWorker] = useState("");
+  const [editingAvailability, setEditingAvailability] = useState(null);
+  const [availabilityStatus, setAvailabilityStatus] = useState("available");
+  const [availabilityFrom, setAvailabilityFrom] = useState("");
+  const [availabilityUntil, setAvailabilityUntil] = useState("");
   const days = useMemo(() => DAYS.map((name, i) => ({ name, date: dateAdd(weekStart, i) })), [weekStart]);
   const key = (date, period) => shiftKey(date, period);
   const ensureShift = (date, period) => schedule[key(date, period)] || newShift(date, period);
@@ -42,7 +46,7 @@ export default function Schedule({ workers = [], isManager, workerId, onBack }) 
       const start = weekStart; const end = dateAdd(start, DAYS.length - 1);
       const [slotsResult, availabilityResult] = await Promise.all([
         supabase.from("schedule_slots").select("id,shift_date,period,role,starts_at,worker_id,published").gte("shift_date", start).lte("shift_date", end),
-        isManager ? supabase.from("schedule_availability").select("worker_id,shift_date,period,status").gte("shift_date", start).lte("shift_date", end) : supabase.from("schedule_availability").select("worker_id,shift_date,period,status").eq("worker_id", workerId).gte("shift_date", start).lte("shift_date", end),
+        isManager ? supabase.from("schedule_availability").select("worker_id,shift_date,period,status,available_from,available_until").gte("shift_date", start).lte("shift_date", end) : supabase.from("schedule_availability").select("worker_id,shift_date,period,status,available_from,available_until").eq("worker_id", workerId).gte("shift_date", start).lte("shift_date", end),
       ]);
       if (cancelled) return;
       if (slotsResult.error || availabilityResult.error) setError(slotsResult.error?.message || availabilityResult.error?.message || "שגיאה בטעינת הסידור");
@@ -55,7 +59,7 @@ export default function Schedule({ workers = [], isManager, workerId, onBack }) 
         }
         setSchedule(groups);
         const a = {};
-        for (const row of availabilityResult.data || []) a[`${row.worker_id}:${key(row.shift_date,row.period)}`] = row.status;
+        for (const row of availabilityResult.data || []) a[`${row.worker_id}:${key(row.shift_date,row.period)}`] = { status: row.status, from: row.available_from?.slice(0,5) || "", until: row.available_until?.slice(0,5) || "" };
         setAvailability(a);
         setPublished((slotsResult.data || []).some((row) => row.published));
       }
@@ -65,9 +69,16 @@ export default function Schedule({ workers = [], isManager, workerId, onBack }) 
     return () => { cancelled = true; };
   }, [weekStart, isManager, workerId]);
 
-  const saveAvailability = async (date, period, mode) => {
-    const { error: saveError } = await supabase.from("schedule_availability").upsert({ worker_id: workerId, shift_date: date, period, status: mode, updated_at: new Date().toISOString() }, { onConflict: "worker_id,shift_date,period" });
+  const saveAvailability = async () => {
+    if (!editingAvailability || (availabilityFrom && availabilityUntil && availabilityFrom >= availabilityUntil)) {
+      setError("שעת הסיום חייבת להיות אחרי שעת ההתחלה"); return;
+    }
+    setSaving(true); setError("");
+    const { date, period } = editingAvailability;
+    const { error: saveError } = await supabase.from("schedule_availability").upsert({ worker_id: workerId, shift_date: date, period, status: availabilityStatus, available_from: availabilityFrom || null, available_until: availabilityUntil || null, updated_at: new Date().toISOString() }, { onConflict: "worker_id,shift_date,period" });
     if (saveError) setError(saveError.message);
+    else { setAvailability((prev) => ({ ...prev, [`${workerId}:${key(date,period)}`]: { status: availabilityStatus, from: availabilityFrom, until: availabilityUntil } })); setEditingAvailability(null); }
+    setSaving(false);
   };
   const saveSchedule = async (publish = false) => {
     setSaving(true); setError("");
@@ -82,13 +93,6 @@ export default function Schedule({ workers = [], isManager, workerId, onBack }) 
     setSaving(false);
   };
 
-  const toggleAvailability = (date, period, mode) => {
-    const id = workerId || "self";
-    const k = `${id}:${key(date, period)}`;
-    setAvailability((prev) => ({ ...prev, [k]: prev[k] === mode ? null : mode }));
-    if (availability[k] !== mode) saveAvailability(date, period, mode);
-    else supabase.from("schedule_availability").delete().eq("worker_id", workerId).eq("shift_date", date).eq("period", period).then(({ error: removeError }) => removeError && setError(removeError.message));
-  };
   const generate = () => {
     const next = { ...schedule };
     const load = Object.fromEntries(workers.map((w) => [w.id, Object.values(schedule).flatMap(assigned).filter((s) => s.workerId === w.id).length]));
@@ -112,11 +116,12 @@ export default function Schedule({ workers = [], isManager, workerId, onBack }) 
   const workerName = (id) => workers.find((w) => w.id === id)?.full_name || "בחר עובד";
 
   return <main className="schedule-page">
-    <header className="schedule-heading"><div><p className="eyebrow">תכנון שבועי</p><h1>סידור עבודה</h1></div><div className="schedule-head-actions"><button className="schedule-return" onClick={onBack}>חזרה</button><div className="schedule-week"><button onClick={() => setWeekStart(dateAdd(weekStart, -7))} aria-label="שבוע קודם">‹</button><strong>{new Date(`${weekStart}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short" })} — {new Date(`${dateAdd(weekStart, 6)}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" })}</strong><button onClick={() => setWeekStart(dateAdd(weekStart, 7))} aria-label="שבוע הבא">›</button></div></div></header>
-    {!isManager && !published && <section className="availability-panel"><h2>הזמינות שלי</h2><p>בחרו לכל משמרת אם אתם זמינים או לא זמינים. אפשר להשאיר בלי בחירה.</p><div className="availability-grid">{days.map((day) => ["morning", "evening"].map((period) => { const value = availability[`${workerId}:${key(day.date, period)}`]; return <div key={key(day.date, period)}><strong>{day.name} · {period === "morning" ? "בוקר" : "ערב"}</strong><button className={value === "available" ? "chosen" : ""} onClick={() => toggleAvailability(day.date, period, "available")}>זמין/ה</button><button className={value === "unavailable" ? "chosen" : ""} onClick={() => toggleAvailability(day.date, period, "unavailable")}>לא זמין/ה</button></div>; }))}</div></section>}
+    <header className="schedule-heading"><div><p className="eyebrow">תכנון שבועי</p><h1>סידור עבודה</h1></div><div className="schedule-head-actions"><button className="schedule-return" onClick={onBack}>חזרה</button><div className="schedule-week"><button onClick={() => setWeekStart(dateAdd(weekStart, -7))} aria-label="שבוע קודם">‹</button><strong>{new Date(`${weekStart}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short" })} — {new Date(`${dateAdd(weekStart, DAYS.length - 1)}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" })}</strong><button onClick={() => setWeekStart(dateAdd(weekStart, 7))} aria-label="שבוע הבא">›</button></div></div></header>
+    {!isManager && !published && <section className="availability-panel"><h2>הזמינות שלי</h2><p>בחרו משמרת כדי להגדיר זמינות או שעות מוגבלות.</p><div className="availability-week">{days.map((day) => <section className="availability-day" key={day.date}><strong>{day.name}<small>{new Date(`${day.date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })}</small></strong>{["morning", "evening"].map((period) => { const item = availability[`${workerId}:${key(day.date,period)}`]; return <button className={`availability-shift ${item?.status || "unset"}`} key={period} onClick={() => { setEditingAvailability({ date: day.date, period }); setAvailabilityStatus(item?.status || "available"); setAvailabilityFrom(item?.from || ""); setAvailabilityUntil(item?.until || ""); }}><b>{period === "morning" ? "בוקר" : "ערב"}</b><small>{item ? item.status === "unavailable" ? "לא זמין/ה" : item.from || item.until ? `${item.from || "—"}–${item.until || "—"}` : "זמין/ה" : "הגדרת זמינות +"}</small></button>; })}</section>)}</div></section>}
     {error && <p className="schedule-error" role="alert">{error}</p>}
     {loading ? <p className="schedule-loading">טוען…</p> : <>{isManager && <div className="schedule-actions"><button className="schedule-primary" onClick={generate}>צור טיוטת סידור</button><button className="schedule-secondary" disabled={saving} onClick={() => saveSchedule(false)}>{saving ? "שומר…" : "שמור טיוטה"}</button><button className="schedule-secondary" disabled={saving} onClick={() => saveSchedule(true)}>{published ? "עדכן פרסום" : "פרסם לעובדים"}</button></div>}
     <div className="schedule-board">{days.map((day) => <section className="schedule-day" key={day.date}><header><strong>{day.name}</strong><span>{new Date(`${day.date}T12:00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })}</span></header>{["morning", "evening"].map((period) => { const shift = ensureShift(day.date, period); const openCount = underfilled(shift); return <article className="schedule-shift" key={period}><h3>{period === "morning" ? "בוקר" : "ערב"}</h3>{isManager && openCount > 0 && <small className="schedule-missing">חסרים {openCount}</small>}{[...shift.slots.map((slot, i) => ({ ...slot, sourceIndex: i }))].sort((a, b) => Number(a.role === "bartender") - Number(b.role === "bartender")).map((slot) => <button key={`${slot.role}-${slot.sourceIndex}`} className={`schedule-slot ${slot.role === "bartender" ? "bartender-slot" : ""} ${slot.workerId ? "filled" : "empty"}`} onClick={() => isManager && setActive({ date: day.date, period, index: slot.sourceIndex })}><span>{slot.role === "bartender" ? "ברמן" : slot.role === "runner" ? "ראנר" : slot.role === "intern" ? "מתלמד/ת" : "מלצר/ית"}</span><strong>{workerName(slot.workerId)}</strong><small>{slot.time}</small></button>)}{isManager && <div className="schedule-adds"><button className="schedule-add-one" onClick={() => { setAdding({ date: day.date, period }); setNewSlotRole("waiter"); setNewSlotTime(period === "morning" ? "11:00" : "17:00"); setNewSlotWorker(""); }}>+ הוסף שיבוץ</button></div>}</article>; })}</section>)}</div>
+    {editingAvailability && <div className="schedule-modal-backdrop" onClick={() => setEditingAvailability(null)}><section className="schedule-modal availability-modal" onClick={(e) => e.stopPropagation()}><h2>{days.find((day) => day.date === editingAvailability.date)?.name} · {editingAvailability.period === "morning" ? "משמרת בוקר" : "משמרת ערב"}</h2><label>זמינות<select value={availabilityStatus} onChange={(e) => setAvailabilityStatus(e.target.value)}><option value="available">זמין/ה</option><option value="unavailable">לא זמין/ה</option></select></label><p className="availability-limit-note">אפשר להוסיף טווח שעות מוגבל בתוך המשמרת</p><div className="availability-time-range"><label>מ־<input type="time" value={availabilityFrom} onChange={(e) => setAvailabilityFrom(e.target.value)} /></label><label>עד־<input type="time" value={availabilityUntil} onChange={(e) => setAvailabilityUntil(e.target.value)} /></label></div><button className="schedule-primary" disabled={saving} onClick={saveAvailability}>{saving ? "שומר…" : "שמור זמינות"}</button></section></div>}
     {adding && <div className="schedule-modal-backdrop" onClick={() => setAdding(null)}><section className="schedule-modal" onClick={(e) => e.stopPropagation()}><h2>הוספת שיבוץ</h2><label>סוג משבצת<select value={newSlotRole} onChange={(e) => setNewSlotRole(e.target.value)}><option value="waiter">מלצר/ית</option><option value="bartender">ברמן/ית</option><option value="runner">ראנר</option><option value="intern">מתלמד/ת</option></select></label><label>שעת התחלה<select value={newSlotTime} onChange={(e) => setNewSlotTime(e.target.value)}>{(newSlotRole === "waiter" ? PRESETS[adding.period].filter(([role]) => role === "waiter").map(([, time]) => time) : newSlotRole === "bartender" ? PRESETS[adding.period].filter(([role]) => role === "bartender").map(([, time]) => time) : [adding.period === "morning" ? "11:00" : "17:00"]).map((time, i) => <option key={`${time}-${i}`} value={time}>{time}</option>)}</select></label><label>עובד/ת (אופציונלי)<select value={newSlotWorker} onChange={(e) => setNewSlotWorker(e.target.value)}><option value="">השאר ריק</option>{workers.filter((w) => !["waiter", "bartender"].includes(newSlotRole) || (w.job_role || "waiter") === newSlotRole).map((w) => <option key={w.id} value={w.id}>{w.full_name}</option>)}</select></label><button className="schedule-primary" onClick={() => addSlot(adding.date, adding.period, newSlotRole, newSlotTime, newSlotWorker)}>הוסף</button></section></div>}
     {active && <div className="schedule-modal-backdrop" onClick={() => setActive(null)}><section className="schedule-modal" onClick={(e) => e.stopPropagation()}><h2>עריכת שיבוץ</h2>{(() => { const shift = ensureShift(active.date, active.period); const slot = shift.slots[active.index]; return <><label>עובד/ת<select value={slot.workerId} onChange={(e) => { const slots = [...shift.slots]; slots[active.index] = { ...slot, workerId: e.target.value }; commitShift({ ...shift, slots }); }}><option value="">לא משובץ</option>{workers.filter((w) => !["bartender", "waiter"].includes(slot.role) || (w.job_role || "waiter") === slot.role).map((w) => <option key={w.id} value={w.id}>{w.full_name}{w.is_intern ? " · מתלמד/ת" : ""}</option>)}</select></label><label>שעת התחלה<input type="time" value={slot.time} onChange={(e) => { const slots = [...shift.slots]; slots[active.index] = { ...slot, time: e.target.value }; commitShift({ ...shift, slots }); }} /></label><button className="schedule-danger" onClick={() => { commitShift({ ...shift, slots: shift.slots.filter((_, i) => i !== active.index) }); setActive(null); }}>הסר משמרת</button><button onClick={() => setActive(null)}>סיום</button></>; })()}</section></div>}</>}
   </main>;
